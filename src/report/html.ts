@@ -4,6 +4,8 @@ export interface ReportItem {
   row: PostRow & { first_seen_at: number };
   alsoIn: string[];
   isNew: boolean;
+  /** false = collected but filtered out by the criteria. */
+  matched: boolean;
 }
 
 export interface ReportMeta {
@@ -66,16 +68,18 @@ function card(item: ReportItem): string {
     ? `<time datetime="${new Date(r.posted_at).toISOString()}" data-ts="${r.posted_at}">${esc(fmtDhaka(r.posted_at))}</time>`
     : `<span class="unk">date unknown (first seen ${esc(fmtDhaka(r.first_seen_at))})</span>`;
 
-  return `<article class="card" data-score="${r.score}" data-time="${r.posted_at ?? 0}" data-price="${r.price ?? ''}"
+  const isBangla = /[\u0980-\u09FF]/.test(r.text);
+  return `<article class="card${item.matched ? '' : ' filtered'}" data-m="${item.matched ? 1 : 0}" data-score="${item.matched ? r.score : -9999}" data-time="${r.posted_at ?? r.first_seen_at}" data-price="${r.price ?? ''}"
   data-group="${esc(r.group_name)}" data-areas="${esc(areas.join('|'))}" data-new="${item.isNew ? 1 : 0}">
   <header class="card-head">
-    <span class="score" title="Match score">${r.score}</span>
+    ${item.matched ? `<span class="score" title="Match score">${r.score}</span>` : '<span class="score off" title="Filtered out">—</span>'}
     ${item.isNew ? '<span class="badge">NEW</span>' : ''}
     <span class="group">${esc(r.group_name)}</span>
   </header>
   <p class="meta"><span class="author">${esc(r.author ?? 'Unknown author')}</span> · ${when} <span class="rel"></span></p>
+  ${item.matched ? '' : `<p class="reason"><b>Filtered out:</b> ${esc(r.drop_reason ?? 'did not match')}</p>`}
   <ul class="facts">${facts.join('')}</ul>
-  <p class="text">${text}</p>
+  <p class="text"${isBangla ? ' lang="bn"' : ''}>${text}</p>
   ${long ? '<button type="button" class="more" aria-expanded="false">Show full post</button>' : ''}
   <footer class="card-foot">
     ${
@@ -109,6 +113,14 @@ input[type=checkbox]{width:18px;height:18px}
 #count{font-size:.85rem;color:var(--muted);margin:0 0 8px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 12px}
 .card-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.score.off{background:var(--chip);color:var(--muted)}
+.card.filtered{border-style:dashed}
+.reason{margin:8px 0;padding:6px 10px;border-radius:8px;background:var(--chip);font-size:.9rem}
+.reason b{color:var(--bad)}
+.views{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px}
+.views label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer;background:var(--card);font-size:.9rem}
+.views label:has(input:checked){border-color:var(--accent);color:var(--accent);font-weight:600}
+.views input{accent-color:var(--accent);margin:0}
 .score{background:var(--accent);color:var(--accent-fg);font-weight:700;border-radius:999px;padding:2px 10px;min-width:2.6em;text-align:center}
 .badge{border:1.5px solid var(--new);color:var(--new);font-weight:700;font-size:.75rem;border-radius:6px;padding:1px 6px}
 .group{color:var(--muted);font-size:.9rem}
@@ -134,23 +146,25 @@ const JS = `
   var cards=Array.prototype.slice.call(list.children);
   var $=function(id){return document.getElementById(id)};
   var sort=$('sort'),group=$('fgroup'),area=$('farea'),onlyNew=$('fnew'),q=$('q'),count=$('count');
+  var view=function(){var r=document.querySelector('input[name=view]:checked');return r?r.value:'match'};
   var num=function(c,k){var v=c.dataset[k];return v===''?null:Number(v)};
   var cmp={
-    score:function(a,b){return num(b,'score')-num(a,'score')||num(b,'time')-num(a,'time')},
+    score:function(a,b){return num(b,'m')-num(a,'m')||num(b,'score')-num(a,'score')||num(b,'time')-num(a,'time')},
     newest:function(a,b){return num(b,'time')-num(a,'time')||num(b,'score')-num(a,'score')},
     priceAsc:function(a,b){var x=num(a,'price'),y=num(b,'price');if(x===null)return 1;if(y===null)return -1;return x-y},
     priceDesc:function(a,b){var x=num(a,'price'),y=num(b,'price');if(x===null)return 1;if(y===null)return -1;return y-x}
   };
   function apply(){
-    var s=cmp[sort.value]||cmp.score,g=group.value,ar=area.value,n=onlyNew.checked,t=q.value.trim().toLowerCase(),shown=0;
+    var s=cmp[sort.value]||cmp.score,g=group.value,ar=area.value,n=onlyNew.checked,t=q.value.trim().toLowerCase(),shown=0,v=view();
     cards.slice().sort(s).forEach(function(c){
       list.appendChild(c);
-      var ok=(!g||c.dataset.group===g)&&(!ar||c.dataset.areas.split('|').indexOf(ar)>=0)&&(!n||c.dataset.new==='1')&&(!t||c.textContent.toLowerCase().indexOf(t)>=0);
+      var ok=(v==='all'||(v==='match')===(c.dataset.m==='1'))&&(!g||c.dataset.group===g)&&(!ar||c.dataset.areas.split('|').indexOf(ar)>=0)&&(!n||c.dataset.new==='1')&&(!t||c.textContent.toLowerCase().indexOf(t)>=0);
       c.hidden=!ok; if(ok) shown++;
     });
-    count.textContent=shown+' of '+cards.length+' listings shown';
+    count.textContent=shown?shown+' post(s) shown':'Nothing to show with these filters.';
   }
   [sort,group,area,onlyNew].forEach(function(el){el.addEventListener('change',apply)});
+  document.querySelectorAll('input[name=view]').forEach(function(el){el.addEventListener('change',apply)});
   q.addEventListener('input',apply);
   list.addEventListener('click',function(e){
     var b=e.target.closest('.more'); if(!b) return;
@@ -169,6 +183,8 @@ function options(values: string[]): string {
 }
 
 export function renderHtml(items: ReportItem[], meta: ReportMeta): string {
+  const nMatch = items.filter((i) => i.matched).length;
+  const nFiltered = items.length - nMatch;
   const groupNames = [...new Set(items.map((i) => i.row.group_name))].sort();
   const areaNames = [...new Set(items.flatMap((i) => (i.row.areas ? i.row.areas.split(',') : [])))].sort();
   const run = meta.run;
@@ -196,16 +212,22 @@ export function renderHtml(items: ReportItem[], meta: ReportMeta): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>To-Let Matches</title>
+<title>To-Let Report</title>
 <style>${CSS}</style>
 </head>
 <body>
 <main>
-  <h1>To-Let Matches</h1>
+  <h1>To-Let Report</h1>
   <p class="summary">${runLine}</p>
   <p class="summary">Window: <b>${esc(meta.windowLabel)}</b> · Report generated ${esc(fmtDhaka(meta.generatedAt.getTime()))}</p>
   ${groupsList}
   ${errors}
+  <p class="summary">Posts collected in this window: <b>${items.length}</b> — <b>${nMatch}</b> match your requirements, <b>${nFiltered}</b> filtered out.</p>
+  <div class="views" role="radiogroup" aria-label="Which posts to show">
+    <label><input type="radio" name="view" value="match" checked> Matches (${nMatch})</label>
+    <label><input type="radio" name="view" value="filtered"> Filtered out (${nFiltered})</label>
+    <label><input type="radio" name="view" value="all"> All collected (${items.length})</label>
+  </div>
   <section class="controls" aria-label="Filters">
     <label class="wide">Search<input type="search" id="q" placeholder="e.g. attached, balcony, Rajabazar"></label>
     <label>Sort<select id="sort">
@@ -220,7 +242,7 @@ export function renderHtml(items: ReportItem[], meta: ReportMeta): string {
   ${
     items.length
       ? `<div id="list">${items.map(card).join('\n')}</div>`
-      : '<p class="empty">No matching listings in this window.</p>'
+      : '<p class="empty">No posts collected in this window yet.</p>'
   }
 </main>
 <script>${JS}</script>

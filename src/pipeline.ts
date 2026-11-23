@@ -60,14 +60,20 @@ export function buildReport(repo: Repository, cfg: Config, opts: ReportOptions, 
   const items: ReportItem[] = [];
   for (const group of byHash.values()) {
     const matched = group.filter((r) => r.matched);
-    if (!matched.length) continue;
-    matched.sort((a, b) => (a.posted_at ?? Infinity) - (b.posted_at ?? Infinity));
-    const keep = matched[0]!;
+    const pool = matched.length ? matched : group;
+    pool.sort((a, b) => (a.posted_at ?? Infinity) - (b.posted_at ?? Infinity));
+    const keep = pool[0]!;
     const alsoIn = [...new Set(group.map((r) => r.group_name))].filter((g) => g !== keep.group_name);
     const firstSeen = Math.min(...group.map((r) => r.first_seen_run));
-    items.push({ row: keep, alsoIn, isNew: run !== undefined && firstSeen === run.id });
+    items.push({ row: keep, alsoIn, isNew: run !== undefined && firstSeen === run.id, matched: matched.length > 0 });
   }
-  items.sort((a, b) => b.row.score - a.row.score || (b.row.posted_at ?? 0) - (a.row.posted_at ?? 0));
+  // Matches first (best score, then newest); filtered-out posts after, newest first.
+  items.sort(
+    (a, b) =>
+      Number(b.matched) - Number(a.matched) ||
+      (a.matched ? b.row.score - a.row.score : 0) ||
+      (b.row.posted_at ?? b.row.first_seen_at) - (a.row.posted_at ?? a.row.first_seen_at),
+  );
 
   const groups: GroupRunInfo[] = run?.groups_json ? (JSON.parse(run.groups_json) as GroupRunInfo[]) : [];
   const errors: string[] = run?.errors ? (JSON.parse(run.errors) as string[]) : [];
@@ -87,7 +93,9 @@ export function buildReport(repo: Repository, cfg: Config, opts: ReportOptions, 
   fs.writeFileSync(htmlPath, html);
   fs.copyFileSync(htmlPath, path.join(outDir, 'latest.html'));
   fs.writeFileSync(csvPath, renderCsv(items));
-  return { htmlPath, csvPath, latestPath: path.join(outDir, 'latest.html'), matched: items.length };
+  fs.copyFileSync(csvPath, path.join(outDir, 'latest.csv'));
+  const matchedCount = items.filter((i) => i.matched).length;
+  return { htmlPath, csvPath, latestPath: path.join(outDir, 'latest.html'), matched: matchedCount, total: items.length };
 }
 
 export function openFile(file: string): void {

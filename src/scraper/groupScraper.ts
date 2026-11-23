@@ -19,6 +19,8 @@ export interface ScrapeOptions {
   maxScrolls: number;
   scrollDelayMs: readonly [number, number];
   staleStopThreshold: number;
+  /** Checked between feed batches; returning true ends the group early. */
+  shouldStop?: () => boolean;
   /** Shared hard cap on scroll actions for the whole run (§15). */
   budget: { remaining: number };
   log: Logger;
@@ -100,6 +102,7 @@ export async function scrapeGroup(page: Page, group: GroupConfig, o: ScrapeOptio
   let seenOld = false;
 
   for (;;) {
+    if (o.shouldStop?.()) return { posts, scrolls, stopReason: 'stopped by user' };
     const keys = await evalIn(page, collectNewInPage, SEL);
     for (const key of keys) {
       const res = await extractPost(page, key, group, o.now, log);

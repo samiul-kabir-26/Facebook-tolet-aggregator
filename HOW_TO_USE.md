@@ -25,6 +25,33 @@ The second command downloads the browser the tool controls, which is about 150 M
 
 ---
 
+## The easy way: the web interface (recommended)
+
+```bash
+npm run ui
+```
+
+Your browser opens **http://127.0.0.1:4317** with a step-by-step form:
+
+| Step | What you do |
+|---|---|
+| **1. Login** | Click **Open Facebook login window** and log in there, including 2FA. The page shows **Facebook connected** once you're in, and the window closes by itself. |
+| **2. Groups** | Paste group links, one per line, and click **Add groups**. You can rename them or remove them. |
+| **3. Areas** | Tick the areas you want, or add your own with English and Bangla spellings. |
+| **4. Requirements** | Rent range, rooms, bachelor or family, attached bath and balcony (must have / nice to have / don't care), mess seats, strict mode. |
+| **5. Review** | Check your choices, set how many days to look back, then click **Start search**. |
+| **6. Results** | Watch live progress. When it's done, the matching listings appear right on the page. You can also open them in a new tab or download a CSV. **Stop** ends the search early and shows what was found so far. |
+
+Notes:
+- Keep the terminal open while you use it. Press `Ctrl+C` to stop the app.
+- Your **password is never typed into this page**. Either type it into the Facebook window yourself, or put it in `.env` (see Option B below) to have it filled in automatically.
+- After changing requirements, **Re-filter saved posts only** (Step 5) updates the results without opening Facebook again.
+- The page is only reachable from this computer. Use `npm run ui -- --port 4318` if port 4317 is busy.
+
+Everything below describes the same features as terminal commands, if you prefer them.
+
+---
+
 ## Step 2: Log in to Facebook (one time, or whenever the session expires)
 
 Choose **one** option.
@@ -207,7 +234,12 @@ Each card shows:
 - **Open on Facebook ↗**, which goes to the original post so you can contact the poster.
 - **Also posted in**: the same ad found in other groups is shown once.
 
-At the top you can:
+At the top, three tabs choose which posts you see:
+- **Matches**: posts that fit your requirements, best first.
+- **Filtered out**: every other post that was collected. Each one shows **why** it was hidden, e.g. *Rent ৳22,000 is outside your budget*, *Common bath, no attached bath*, *Someone looking for a place (not an offer)*, *Area not in your list: Mirpur*.
+- **All collected**: everything.
+
+You can also:
 - **Search** any word (e.g. `balcony`, `রাজাবাজার`, `attached`).
 - **Sort** by best match, newest, or price.
 - **Filter** by group or area, or tick **New only**.
@@ -220,6 +252,17 @@ npm run report                 # rebuild for the last `lookbackDays` days
 npm run report -- --days 3     # last 3 days
 npm run report -- --all        # everything ever collected
 ```
+
+---
+
+### Bangla posts
+Most posts are in Bangla, and the tool reads them directly. Every card shows what it understood in English: rent, rooms, area, bachelor or family, bath, balcony. It understands:
+- Bangla digits and number words: `৭,৫০০ টাকা`, `সাড়ে ছয় হাজার`, `৬ হাজার ৫০০`, `৬৫০০/=`
+- Banglish: `1ta room bhara hobe`, `atach bath ase`, `belkoni`, `vara 7000`
+- Common spelling variants: `খুঁজছি` / `খুজছি`, `চাকরিজীবী` / `চাকুরীজীবি`, `বেলকনি` / `বেলকুনি`
+- Room seekers versus offers: `রুম প্রয়োজন` (someone needs a room) is hidden, but `ব্যাচেলর প্রয়োজন` (landlord needs a bachelor) is kept.
+
+If you spot a post it misread, check the **Filtered out** tab for the reason. Then add the missing word or spelling to `includeKeywords`, `excludeKeywords`, or an area's spellings in `config.json` (or in Step 3 of the web interface).
 
 ---
 

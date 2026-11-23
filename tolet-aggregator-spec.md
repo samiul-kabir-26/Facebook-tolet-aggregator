@@ -380,3 +380,25 @@ These amendments take precedence over the sections above wherever the two confli
 **Scoring additions (§11).** +15 for each required feature that is present, −5 for each that is unknown (non-strict), and +5 for each preferred feature present. A required feature that is explicitly absent drops the post.
 
 **Schema additions (§12).** `posts` gains `content_hash`, `raw_timestamp`, `genders`, `listing_types`, `attached_bath`, `balcony` and `drop_reason`. `runs` gains `lookback_days` and `groups_json`, which holds per-group results for the report header.
+
+## 20. Amendment (v1.2): Local web interface
+
+This amendment reverses the "No web server" non-goal for a **local-only** UI:
+- `npm run ui [-- --port <n>] [--no-open]` starts a `node:http` server bound to `127.0.0.1` (default port 4317) and opens a step-by-step wizard: Login → Groups → Areas → Requirements → Review → Results.
+- Credentials are never entered in the UI. The Login step opens the headed Playwright window (filling `.env` credentials when present) and detects completion automatically.
+- Config edits are validated with the same zod schema and saved to `config.json`.
+- Scrapes run through the same `runScrape()` used by the CLI, with live progress and logs over Server-Sent Events, plus a cooperative **Stop**. The finished report is embedded in the page, with a CSV download.
+- Security: the Host header must be `127.0.0.1:<port>` or `localhost:<port>` (DNS-rebinding protection). POSTs require a same-origin `Origin` header and a JSON content type (CSRF protection). Only one browser job (login or scrape) runs at a time.
+
+## 21. Amendment (v1.3): Bangla coverage and full post visibility
+
+**Bangla and Banglish parsing (§9–§10).**
+- `normalizeText` also folds Bangla spelling variation for matching: it drops chandrabindu (ঁ) and hasanta (্), and maps long vowels to short ones (ী→ি, ূ→ু, ঈ→ই, ঊ→উ). Keywords and regexes are folded the same way. The original text is always the one displayed.
+- Price: Bangla number words with হাজার (`সাড়ে ছয় হাজার` = 6500, `দেড়`, `আড়াই`, 1–30), `x হাজার yyy`, the rent markers `/=`, `bhara` and `vara`, and the `hajar`/`hazar` multipliers.
+- Rooms: Banglish counts (`1ta`, `ekta`, `duita` …) and counts written after the noun (`রুম ১টি`, `bedroom: 2`).
+- Features, tenant and seekers: Banglish and variant spellings (`atach`, `এ্যাটাস্ট`, `লাগোয়া`, `belkoni`, `baranda nai`, `বেচেলর`, `লেডিস`, `জেন্টস`). Seeker phrases such as `রুম/বাসা/সিট প্রয়োজন`, `room lagbe` and `basa khujchi` are flagged, but `ব্যাচেলর প্রয়োজন` is still treated as an offer.
+
+**Full visibility (§11, §13).**
+- Drop reasons are stored as plain-English sentences (e.g. "Rent ৳22,000 is outside your budget (৳3,000–৳12,000)").
+- The HTML report includes every collected post in the window, with **Matches / Filtered out / All collected** views. Filtered cards show their reason. Cross-group dedupe applies to all posts.
+- The CSV includes all posts, with leading `status` (match / filtered out) and `reason` columns.

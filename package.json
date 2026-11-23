@@ -7,6 +7,7 @@
     "node": ">=20.12"
   },
   "scripts": {
+    "ui": "tsx src/cli.ts ui",
     "login": "tsx src/cli.ts login",
     "import-cookies": "tsx src/cli.ts import-cookies",
     "groups": "tsx src/cli.ts groups",

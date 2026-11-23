@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>To-Let Finder</title>
+<style>
+:root{
+  --bg:#f5f6f8;--surface:#fff;--fg:#15171c;--muted:#5d6472;--line:#dfe3ea;--soft:#eef1f6;
+  --accent:#0b5cd5;--accent-fg:#fff;--accent-soft:#e6efff;--good:#127a3e;--good-soft:#e5f5ec;
+  --warn:#9a5b00;--warn-soft:#fff4e0;--bad:#b42318;--bad-soft:#fdecea;--radius:12px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#101216;--surface:#191c22;--fg:#e9ebf0;--muted:#a1a8b6;--line:#2b303a;--soft:#22262e;
+  --accent:#6ea8ff;--accent-fg:#0b0d12;--accent-soft:#1d2b45;--good:#62d394;--good-soft:#16301f;
+  --warn:#f3b44a;--warn-soft:#33270f;--bad:#ff8a80;--bad-soft:#3a1a18;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI","Noto Sans Bengali",sans-serif}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 60px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+header.top h1{font-size:1.35rem;margin:0}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:.85rem;background:var(--soft);color:var(--muted)}
+.chip.good{background:var(--good-soft);color:var(--good)}
+.chip.bad{background:var(--bad-soft);color:var(--bad)}
+.chip.busy{background:var(--accent-soft);color:var(--accent)}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+ol.steps{list-style:none;padding:0;margin:0 0 18px;display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+ol.steps button{width:100%;font:inherit;font-size:.8rem;text-align:left;border:0;border-top:3px solid var(--line);background:none;color:var(--muted);padding:6px 2px 0;cursor:pointer}
+ol.steps button[aria-current="step"]{border-color:var(--accent);color:var(--fg);font-weight:600}
+ol.steps button.done{border-color:var(--good)}
+ol.steps button:disabled{cursor:default;opacity:.6}
+ol.steps .n{display:block;font-size:.72rem}
+@media(max-width:600px){ol.steps .label{display:none}ol.steps .n{font-size:.85rem}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.card h2{margin:0 0 4px;font-size:1.2rem}
+.lead{color:var(--muted);margin:0 0 18px}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
+.field>span,.legend{font-weight:600;font-size:.92rem}
+.hint{color:var(--muted);font-size:.85rem}
+input[type=text],input[type=number],input[type=url],textarea,select{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+textarea{min-height:90px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row>*{flex:1 1 160px}
+fieldset{border:0;padding:0;margin:0 0 16px}
+.choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.choice{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;background:var(--surface)}
+.choice:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.choice input{margin:0;accent-color:var(--accent)}
+.areas{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.area{align-items:flex-start}
+.area small{display:block;color:var(--muted);font-size:.78rem;line-height:1.3}
+.btn{font:inherit;font-weight:600;border-radius:8px;padding:10px 16px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.danger{color:var(--bad)}
+.btn.small{padding:6px 10px;font-size:.85rem}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+.notice{border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:.92rem}
+.notice.info{background:var(--accent-soft)}
+.notice.good{background:var(--good-soft);color:var(--good)}
+.notice.warn{background:var(--warn-soft);color:var(--warn)}
+.notice.bad{background:var(--bad-soft);color:var(--bad)}
+.notice p{margin:.2rem 0}
+.groups{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:8px}
+.groups li{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;flex-wrap:wrap}
+.groups li input{flex:1 1 160px}
+.groups li .url{flex:2 1 220px;color:var(--muted);font-size:.85rem;overflow-wrap:anywhere}
+.empty{color:var(--muted);text-align:center;padding:16px;border:1px dashed var(--line);border-radius:10px}
+dl.review{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0 0 16px}
+dl.review dt{color:var(--muted)}
+dl.review dd{margin:0}
+.progress{height:10px;background:var(--soft);border-radius:999px;overflow:hidden;margin:10px 0}
+.progress>div{height:100%;width:0;background:var(--accent);transition:width .4s}
+.log{background:var(--soft);border-radius:8px;padding:10px;height:220px;overflow:auto;font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace}
+.log .warn{color:var(--warn)} .log .error{color:var(--bad)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}
+.stat{background:var(--soft);border-radius:10px;padding:12px}
+.stat b{display:block;font-size:1.5rem}
+.stat span{color:var(--muted);font-size:.85rem}
+iframe.report{width:100%;height:78vh;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>To-Let Finder</h1>
+    <span id="sessionChip" class="chip"><span class="dot"></span><span>Checking login…</span></span>
+  </header>
+
+  <nav aria-label="Steps"><ol class="steps" id="stepper"></ol></nav>
+
+  <!-- 1 LOGIN -->
+  <section class="card step" data-step="1" aria-labelledby="h1">
+    <h2 id="h1">Connect Facebook</h2>
+    <p class="lead">The tool uses your own Facebook session, in a separate browser window on this computer. You never type your password into this page.</p>
+    <div id="loginStatus" class="notice info">Checking whether you're logged in…</div>
+    <div id="credsHint" class="hint"></div>
+    <p><button class="btn primary" id="loginBtn" type="button">Open Facebook login window</button></p>
+    <div id="loginWaiting" class="notice info" hidden>
+      <p><b>A browser window opened.</b> Log in there, including any 2FA code or phone approval.</p>
+      <p>This page updates by itself once you're in. The window closes automatically, or you can close it yourself.</p>
+    </div>
+    <p class="hint">Before you start: set Facebook to <b>English (US)</b> (Settings &amp; privacy → Language). Post dates are read in English.</p>
+    <div class="nav"><span></span><button class="btn primary" data-next type="button">Next: Groups →</button></div>
+  </section>
+
+  <!-- 2 GROUPS -->
+  <section class="card step" data-step="2" aria-labelledby="h2" hidden>
+    <h2 id="h2">Facebook groups</h2>
+    <p class="lead">Paste the links of the to-let groups to search. You must be a member of each one.</p>
+    <label class="field"><span>Group links (one per line)</span>
+      <textarea id="groupInput" placeholder="https://www.facebook.com/groups/123456789&#10;https://www.facebook.com/groups/dhakatolet"></textarea>
+    </label>
+    <button class="btn" id="addGroups" type="button">Add groups</button>
+    <div id="groupMsg" class="hint" role="status"></div>
+    <ul class="groups" id="groupList"></ul>
+    <div class="nav"><button class="btn" data-prev type="button">← Back</button><button class="btn primary" data-next type="button">Next: Areas →</button></div>
+  </section>
+
+  <!-- 3 AREAS -->
+  <section class="card step" data-step="3" aria-labelledby="h3" hidden>
+    <h2 id="h3">Where do you want to live?</h2>
+    <p class="lead">Tick the areas to include. Posts that only mention other places, like Mirpur or Uttara, are hidden. If you tick nothing, area is not used as a filter.</p>
+    <div class="actions"><button class="btn small" id="areasAll" type="button">Select all</button><button class="btn small" id="areasNone" type="button">Clear</button></div>
+    <div class="areas" id="areaList"></div>
+    <fieldset style="margin-top:18px">
+      <legend class="legend">Add another area</legend>
+      <div class="row">
+        <label class="field"><span class="hint">Name</span><input type="text" id="newAreaName" placeholder="e.g. Dhanmondi"></label>
+        <label class="field" style="flex:2 1 260px"><span class="hint">Spellings to look for, separated by commas (English and বাংলা)</span><input type="text" id="newAreaAliases" placeholder="dhanmondi, ধানমন্ডি"></label>
+        <button class="btn" id="addArea" type="button" style="flex:0 0 auto;margin-bottom:14px">Add</button>
+      </div>
+    </fieldset>
+    <div class="nav"><button class="btn" data-prev type="button">← Back</button><button class="btn primary" data-next type="button">Next: Requirements →</button></div>
+  </section>
+
+  <!-- 4 REQUIREMENTS -->
+  <section class="card step" data-step="4" aria-labelledby="h4" hidden>
+    <h2 id="h4">Your requirements</h2>
+    <p class="lead">Posts that clearly don't fit are hidden. Posts that leave something out are still shown, lower in the list.</p>
+
+    <fieldset>
+      <legend class="legend">Monthly rent (Taka)</legend>
+      <div class="row">
+        <label class="field"><span class="hint">Minimum</span><input type="number" id="budgetMin" min="0" step="500"></label>
+        <label class="field"><span class="hint">Maximum</span><input type="number" id="budgetMax" min="0" step="500"></label>
+      </div>
+      <label class="choice" style="display:inline-flex"><input type="checkbox" id="budgetAny"> No rent limit</label>
+    </fieldset>
+
+    <fieldset>
+      <legend class="legend">Number of rooms</legend>
+      <div class="row">
+        <label class="field"><span class="hint">At least</span><input type="number" id="roomsMin" min="1" max="9"></label>
+        <label class="field"><span class="hint">At most</span><input type="number" id="roomsMax" min="1" max="9"></label>
+      </div>
+      <label class="choice" style="display:inline-flex"><input type="checkbox" id="roomsAny"> Any number</label>
+    </fieldset>
+
+    <fieldset>
+      <legend class="legend">You are</legend>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="tenant" value="bachelor"> Bachelor</label>
+        <label class="choice"><input type="radio" name="tenant" value="family"> Family</label>
+        <label class="choice"><input type="radio" name="tenant" value="any"> Don't filter</label>
+      </div>
+      <p class="hint">"Bachelor" hides <i>family only</i> and <i>no bachelor</i> posts.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend class="legend">Hide posts meant only for</legend>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="gender" value="none"> Show all</label>
+        <label class="choice"><input type="radio" name="gender" value="male"> Females (I'm male)</label>
+        <label class="choice"><input type="radio" name="gender" value="female"> Males (I'm female)</label>
+      </div>
+    </fieldset>
+
+    <div class="row">
+      <label class="field"><span>Attached bath / toilet</span>
+        <select id="featBath"><option value="required">Must have</option><option value="preferred">Nice to have</option><option value="ignore">Don't care</option></select>
+      </label>
+      <label class="field"><span>Balcony</span>
+        <select id="featBalcony"><option value="required">Must have</option><option value="preferred">Nice to have</option><option value="ignore">Don't care</option></select>
+      </label>
+    </div>
+    <p class="hint" style="margin-top:-6px">"Must have" hides posts that say otherwise (e.g. <i>common bath</i> / কমন বাথ).</p>
+
+    <fieldset>
+      <legend class="legend">More options</legend>
+      <div class="choices">
+        <label class="choice"><input type="checkbox" id="hideSeats"> Hide mess-seat posts (সিট)</label>
+        <label class="choice"><input type="checkbox" id="strict"> Only show posts that state everything above</label>
+      </div>
+    </fieldset>
+    <div class="nav"><button class="btn" data-prev type="button">← Back</button><button class="btn primary" data-next type="button">Next: Review →</button></div>
+  </section>
+
+  <!-- 5 REVIEW -->
+  <section class="card step" data-step="5" aria-labelledby="h5" hidden>
+    <h2 id="h5">Review &amp; search</h2>
+    <p class="lead">Check your choices, then start. A browser window opens and scrolls each group slowly. Don't click inside it.</p>
+    <dl class="review" id="review"></dl>
+    <div class="row">
+      <label class="field"><span>Look back (days)</span><input type="number" id="lookbackDays" min="1" max="30"></label>
+      <label class="field"><span>Max posts per group</span><input type="number" id="maxPosts" min="10" max="500" step="10"></label>
+    </div>
+    <p class="hint">Each group takes a few minutes, with a 20–60 second pause between groups. Run this once or twice a day.</p>
+    <div class="nav">
+      <button class="btn" data-prev type="button">← Back</button>
+      <span style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="refilterBtn" type="button" title="Apply your requirements to posts already collected, without opening Facebook">Re-filter saved posts only</button>
+        <button class="btn primary" id="startBtn" type="button">Start search</button>
+      </span>
+    </div>
+  </section>
+
+  <!-- 6 RESULTS -->
+  <section class="card step" data-step="6" aria-labelledby="h6" hidden>
+    <h2 id="h6">Results</h2>
+    <div id="running" hidden>
+      <p id="runStatus" class="lead" role="status">Starting…</p>
+      <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+      <div class="actions"><button class="btn danger" id="stopBtn" type="button">Stop and show what's found so far</button></div>
+      <details open><summary class="hint">Activity log</summary><div class="log" id="log" aria-live="off"></div></details>
+    </div>
+    <div id="outcome" hidden></div>
+    <div id="results" hidden>
+      <div class="actions">
+        <a class="btn" href="/report/latest.html" target="_blank" rel="noopener">Open in new tab ↗</a>
+        <a class="btn" href="/report/latest.csv">Download CSV</a>
+        <button class="btn" id="newSearch" type="button">Change requirements</button>
+      </div>
+      <iframe class="report" id="reportFrame" title="Matching listings"></iframe>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const STEPS = ['Login', 'Groups', 'Areas', 'Requirements', 'Review', 'Results'];
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === 'class') n.className = v;
+      else if (k === 'text') n.textContent = v;
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of kids) n.append(c);
+    return n;
+  };
+
+  let state = null;           // server state
+  let cfg = null;             // working copy of config.json
+  let current = 1;
+  let maxVisited = 1;
+  let allAreas = {};          // name -> aliases (presets + custom)
+
+  // ---------------------------------------------------------------- API
+  async function api(method, url, body) {
+    const res = await fetch(url, {
+      method,
+      headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+    let data = null;
+    try { data = await res.json(); } catch { /* non-JSON */ }
+    if (!res.ok) { const e = new Error((data && data.error) || res.statusText); e.data = data; throw e; }
+    return data;
+  }
+
+  // ---------------------------------------------------------------- Stepper
+  function renderStepper() {
+    const ol = $('stepper');
+    ol.replaceChildren(...STEPS.map((label, i) => {
+      const n = i + 1;
+      const b = el('button', {
+        type: 'button',
+        'aria-current': n === current ? 'step' : null,
+        class: n < current ? 'done' : '',
+        disabled: n > maxVisited && !(n === 6 && state && state.reportExists),
+        onclick: () => go(n),
+      }, el('span', { class: 'n', text: 'Step ' + n }), el('span', { class: 'label', text: label }));
+      return el('li', {}, b);
+    }));
+  }
+
+  async function go(n) {
+    if (n > current && !(await saveStep(current))) return;
+    current = n;
+    maxVisited = Math.max(maxVisited, n);
+    document.querySelectorAll('.step').forEach((s) => { s.hidden = Number(s.dataset.step) !== n; });
+    renderStepper();
+    if (n === 5) renderReview();
+    if (n === 6) showResultsIfIdle();
+    const h = document.querySelector(`.step[data-step="${n}"] h2`);
+    if (h) { h.setAttribute('tabindex', '-1'); h.focus(); }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  document.querySelectorAll('[data-next]').forEach((b) => b.addEventListener('click', () => go(current + 1)));
+  document.querySelectorAll('[data-prev]').forEach((b) => b.addEventListener('click', () => go(current - 1)));
+
+  function stepError(step, msg) {
+    const sec = document.querySelector(`.step[data-step="${step}"]`);
+    let box = sec.querySelector('.stepErr');
+    if (!msg) { if (box) box.remove(); return; }
+    if (!box) { box = el('div', { class: 'notice bad stepErr', role: 'alert' }); sec.querySelector('.nav').before(box); }
+    box.replaceChildren(...msg.split('\n').map((l) => el('p', { text: l })));
+  }
+
+  async function persist(partial, step) {
+    try {
+      const r = await api('POST', '/api/config', { config: partial });
+      cfg = r.config;
+      stepError(step, null);
+      return true;
+    } catch (e) {
+      stepError(step, e.message);
+      return false;
+    }
+  }
+
+  async function saveStep(step) {
+    if (step === 1) return true;
+    if (step === 2) {
+      if (!cfg.groups.length) { stepError(2, 'Add at least one group to continue.'); return false; }
+      return persist({ groups: cfg.groups }, 2);
+    }
+    if (step === 3) return persist({ criteria: { areas: collectAreas() } }, 3);
+    if (step === 4) return persist({ criteria: collectRequirements() }, 4);
+    if (step === 5) return persist(collectRunSettings(), 5);
+    return true;
+  }
+
+  // ---------------------------------------------------------------- Step 1: session
+  function setSessionChip(status) {
+    const chip = $('sessionChip');
+    const map = {
+      loggedIn: ['good', 'Facebook connected'],
+      loggedOut: ['bad', 'Not logged in'],
+      busy: ['busy', 'Working…'],
+      checking: ['', 'Checking login…'],
+    };
+    const [cls, text] = map[status] || map.checking;
+    chip.className = 'chip ' + cls;
+    chip.lastElementChild.textContent = text;
+    const box = $('loginStatus');
+    if (status === 'loggedIn') { box.className = 'notice good'; box.textContent = '✓ You are logged in. The saved session will be reused.'; $('loginBtn').textContent = 'Log in again / switch account'; }
+    else if (status === 'loggedOut') { box.className = 'notice warn'; box.textContent = 'Not logged in yet. Click the button below to open a Facebook window and log in.'; $('loginBtn').textContent = 'Open Facebook login window'; }
+    else if (status === 'busy') { box.className = 'notice info'; box.textContent = 'The browser is busy right now.'; }
+  }
+
+  async function checkSession() {
+    setSessionChip('checking');
+    try { setSessionChip((await api('GET', '/api/session')).status); } catch { setSessionChip('loggedOut'); }
+  }
+
+  $('loginBtn').addEventListener('click', async () => {
+    try {
+      await api('POST', '/api/login', {});
+      $('loginWaiting').hidden = false;
+      $('loginBtn').disabled = true;
+      setSessionChip('busy');
+    } catch (e) { stepError(1, e.message); }
+  });
+
+  // ---------------------------------------------------------------- Step 2: groups
+  function normalizeGroupUrl(s) {
+    const m = s.trim().match(/^(?:https?:\/\/)?(?:[a-z]+\.)?facebook\.com\/groups\/([^/?#\s]+)/i);
+    return m ? 'https://www.facebook.com/groups/' + m[1] : null;
+  }
+
+  function renderGroups() {
+    const list = $('groupList');
+    if (!cfg.groups.length) { list.replaceChildren(el('li', { class: 'empty', text: 'No groups yet. Paste links above.' })); return; }
+    list.replaceChildren(...cfg.groups.map((g, i) => el('li', {},
+      el('input', { type: 'text', value: g.name, 'aria-label': 'Group name', oninput: (e) => { cfg.groups[i].name = e.target.value || g.url; } }),
+      el('span', { class: 'url', text: g.url }),
+      el('button', { class: 'btn small danger', type: 'button', text: 'Remove', onclick: () => { cfg.groups.splice(i, 1); renderGroups(); } }),
+    )));
+  }
+
+  $('addGroups').addEventListener('click', () => {
+    const lines = $('groupInput').value.split(/[\n,]+/).map((l) => l.trim()).filter(Boolean);
+    let added = 0; const bad = [];
+    for (const line of lines) {
+      const url = normalizeGroupUrl(line);
+      if (!url) { bad.push(line); continue; }
+      if (cfg.groups.some((g) => g.url === url)) continue;
+      cfg.groups.push({ name: 'Group ' + url.split('/groups/')[1], url });
+      added++;
+    }
+    $('groupInput').value = bad.join('\n');
+    $('groupMsg').textContent = (added ? `Added ${added} group(s). You can rename them below. ` : '') +
+      (bad.length ? `${bad.length} line(s) aren't Facebook group links and were left in the box.` : '');
+    renderGroups();
+  });
+
+  // ---------------------------------------------------------------- Step 3: areas
+  function renderAreas() {
+    const selected = new Set(Object.keys(cfg.criteria.areas || {}));
+    $('areaList').replaceChildren(...Object.entries(allAreas).map(([name, aliases]) =>
+      el('label', { class: 'choice area' },
+        el('input', { type: 'checkbox', value: name, checked: selected.has(name) }),
+        el('span', {}, document.createTextNode(name), el('small', { text: aliases.join(', ') })),
+      )));
+  }
+  function collectAreas() {
+    const out = {};
+    $('areaList').querySelectorAll('input:checked').forEach((c) => { out[c.value] = allAreas[c.value]; });
+    return out;
+  }
+  $('areasAll').addEventListener('click', () => $('areaList').querySelectorAll('input').forEach((c) => { c.checked = true; }));
+  $('areasNone').addEventListener('click', () => $('areaList').querySelectorAll('input').forEach((c) => { c.checked = false; }));
+  $('addArea').addEventListener('click', () => {
+    const name = $('newAreaName').value.trim();
+    const aliases = $('newAreaAliases').value.split(',').map((s) => s.trim()).filter(Boolean);
+    if (!name) { stepError(3, 'Give the area a name.'); return; }
+    if (!aliases.length) aliases.push(name.toLowerCase());
+    const selected = collectAreas();
+    allAreas[name] = aliases;
+    selected[name] = aliases;
+    cfg.criteria.areas = selected;
+    renderAreas();
+    $('newAreaName').value = ''; $('newAreaAliases').value = '';
+    stepError(3, null);
+  });
+
+  // ---------------------------------------------------------------- Step 4: requirements
+  function featureMode(name) {
+    const f = cfg.criteria.features || { required: [], preferred: [] };
+    return (f.required || []).includes(name) ? 'required' : (f.preferred || []).includes(name) ? 'preferred' : 'ignore';
+  }
+  function radio(name, value) { const r = document.querySelector(`input[name="${name}"][value="${value}"]`); if (r) r.checked = true; }
+  function radioValue(name) { const r = document.querySelector(`input[name="${name}"]:checked`); return r ? r.value : null; }
+
+  function syncDisabled() {
+    $('budgetMin').disabled = $('budgetMax').disabled = $('budgetAny').checked;
+    $('roomsMin').disabled = $('roomsMax').disabled = $('roomsAny').checked;
+  }
+  $('budgetAny').addEventListener('change', syncDisabled);
+  $('roomsAny').addEventListener('change', syncDisabled);
+
+  function renderRequirements() {
+    const c = cfg.criteria;
+    $('budgetAny').checked = !c.budget;
+    $('budgetMin').value = c.budget ? c.budget.min : 3000;
+    $('budgetMax').value = c.budget ? c.budget.max : 12000;
+    $('roomsAny').checked = !c.bedrooms;
+    $('roomsMin').value = c.bedrooms ? c.bedrooms.min : 1;
+    $('roomsMax').value = c.bedrooms ? c.bedrooms.max : 1;
+    const t = c.tenantType || [];
+    radio('tenant', t.length === 1 ? t[0] : 'any');
+    radio('gender', c.gender || 'none');
+    $('featBath').value = featureMode('attachedBath');
+    $('featBalcony').value = featureMode('balcony');
+    $('hideSeats').checked = (c.excludeListingTypes || []).includes('seat');
+    $('strict').checked = !!c.strict;
+    syncDisabled();
+  }
+
+  function collectRequirements() {
+    const num = (id) => Number($(id).value);
+    const features = { required: [], preferred: [] };
+    for (const [name, id] of [['attachedBath', 'featBath'], ['balcony', 'featBalcony']]) {
+      const m = $(id).value;
+      if (m !== 'ignore') features[m].push(name);
+    }
+    const tenant = radioValue('tenant');
+    const gender = radioValue('gender');
+    const ex = (cfg.criteria.excludeListingTypes || []).filter((t) => t !== 'seat');
+    if ($('hideSeats').checked) ex.push('seat');
+    return {
+      budget: $('budgetAny').checked ? null : { min: num('budgetMin'), max: num('budgetMax') },
+      bedrooms: $('roomsAny').checked ? null : { min: num('roomsMin'), max: num('roomsMax') },
+      tenantType: tenant === 'any' ? null : [tenant],
+      gender: gender === 'none' ? null : gender,
+      features,
+      excludeListingTypes: ex,
+      strict: $('strict').checked,
+    };
+  }
+
+  // ---------------------------------------------------------------- Step 5: review
+  function collectRunSettings() {
+    return {
+      lookbackDays: Number($('lookbackDays').value) || 7,
+      scrape: { maxPostsPerGroup: Number($('maxPosts').value) || 150 },
+    };
+  }
+
+  function renderReview() {
+    const c = cfg.criteria;
+    const mode = { required: 'must have', preferred: 'nice to have', ignore: "don't care" };
+    const areas = Object.keys(c.areas || {});
+    const rows = [
+      ['Groups', cfg.groups.map((g) => g.name).join(', ') || '—'],
+      ['Areas', areas.length ? areas.join(', ') : 'any area'],
+      ['Rent', c.budget ? `৳${c.budget.min.toLocaleString()} – ৳${c.budget.max.toLocaleString()}` : 'no limit'],
+      ['Rooms', c.bedrooms ? (c.bedrooms.min === c.bedrooms.max ? String(c.bedrooms.min) : `${c.bedrooms.min}–${c.bedrooms.max}`) : 'any'],
+      ['Tenant', (c.tenantType && c.tenantType.length) ? c.tenantType.join(', ') : 'any'],
+      ['Attached bath', mode[featureMode('attachedBath')]],
+      ['Balcony', mode[featureMode('balcony')]],
+      ['Mess seats', (c.excludeListingTypes || []).includes('seat') ? 'hidden' : 'shown'],
+      ['Strict', c.strict ? 'yes, only posts that state everything' : 'no, incomplete posts ranked lower'],
+    ];
+    $('review').replaceChildren(...rows.flatMap(([k, v]) => [el('dt', { text: k }), el('dd', { text: v })]));
+    $('lookbackDays').value = cfg.lookbackDays || 7;
+    $('maxPosts').value = (cfg.scrape && cfg.scrape.maxPostsPerGroup) || 150;
+  }
+
+  async function startSearch(force) {
+    if (!(await saveStep(5))) return;
+    // Show the progress view first so a fast failure event can't be hidden by it.
+    maxVisited = 6;
+    await go(6);
+    showRunning([]);
+    try {
+      await api('POST', '/api/scrape', { force: !!force });
+    } catch (e) {
+      showOutcome({ ok: false, kind: (e.data && e.data.kind) || 'error', message: e.message });
+    }
+  }
+  $('startBtn').addEventListener('click', () => startSearch(false));
+  $('refilterBtn').addEventListener('click', async () => {
+    if (!(await saveStep(5))) return;
+    try {
+      const r = await api('POST', '/api/refilter', {});
+      state.reportExists = true;
+      maxVisited = 6;
+      await go(6);
+      showOutcome(r);
+    } catch (e) { stepError(5, e.message); }
+  });
+
+  // ---------------------------------------------------------------- Step 6: progress & results
+  let total = 0, doneGroups = 0;
+
+  function logLine(level, text) {
+    const box = $('log');
+    const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    box.append(el('div', { class: level, text: `${t}  ${text}` }));
+    while (box.childElementCount > 300) box.firstElementChild.remove();
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function applyProgress(e) {
+    if (e.type === 'start') { total = e.groups.length; doneGroups = 0; $('runStatus').textContent = `Logged in. Searching ${total} group(s)…`; }
+    if (e.type === 'group-start') { total = e.total; $('runStatus').textContent = `Group ${e.index + 1} of ${e.total}: ${e.name} — reading posts…`; }
+    if (e.type === 'group-done') {
+      doneGroups = e.index + 1; total = e.total;
+      $('runStatus').textContent = e.error ? `${e.name} failed (${e.error}). Continuing…` : `${e.name}: ${e.collected} posts read, ${e.matched} match.`;
+    }
+    if (e.type === 'pause') $('runStatus').textContent += ` Pausing ${e.seconds}s before the next group.`;
+    $('bar').style.width = total ? `${Math.max(4, (doneGroups / total) * 100)}%` : '4%';
+  }
+
+  function showRunning(progress) {
+    $('running').hidden = false; $('outcome').hidden = true; $('results').hidden = true;
+    $('stopBtn').disabled = false; $('stopBtn').textContent = "Stop and show what's found so far";
+    $('runStatus').textContent = 'Opening the browser and checking your login…';
+    $('bar').style.width = '4%';
+    total = 0; doneGroups = 0;
+    (progress || []).forEach(applyProgress);
+    setSessionChip('busy');
+  }
+
+  function stat(value, label) { return el('div', { class: 'stat' }, el('b', { text: String(value) }), el('span', { text: label })); }
+
+  function showReport() {
+    $('results').hidden = false;
+    $('reportFrame').src = '/report/latest.html?t=' + Date.now();
+  }
+
+  function showOutcome(o) {
+    $('running').hidden = true;
+    const box = $('outcome');
+    box.hidden = false;
+    box.replaceChildren();
+    if (!o) { if (state.reportExists) showReport(); return; }
+    if (o.ok) {
+      const s = o.summary || {};
+      if (o.refilterOnly) {
+        box.append(el('div', { class: 'notice good', text: `Re-filtered ${s.reportTotal} saved post(s) with your current requirements: ${s.reportMatched} match. Use the tabs in the report to see the filtered-out ones too.` }));
+      } else {
+        box.append(el('div', { class: 'notice good', text: s.stopped ? 'Stopped early. Here is what was found so far.' : 'Search finished.' }));
+        box.append(el('div', { class: 'stats' },
+          stat(s.reportMatched, `matching listings (last ${s.lookbackDays} days)`),
+          stat(s.reportTotal - s.reportMatched, 'filtered out (see the tab in the report)'),
+          stat(s.postsNew, 'new posts collected this run'),
+        ));
+        const failed = (s.groups || []).filter((g) => g.error);
+        if (failed.length) {
+          box.append(el('div', { class: 'notice warn' }, el('p', { text: 'Some groups could not be read:' }),
+            ...failed.map((g) => el('p', { text: `• ${g.name}: ${g.error}` }))));
+        }
+      }
+      state.reportExists = true;
+      showReport();
+      checkSession();
+      return;
+    }
+    const n = el('div', { class: 'notice ' + (o.kind === 'checkpoint' ? 'bad' : 'warn') }, el('p', { text: o.message }));
+    if (o.kind === 'login') n.append(el('p', {}, el('button', { class: 'btn small', type: 'button', text: 'Go to login step', onclick: () => go(1) })));
+    if (o.kind === 'tooSoon') n.append(el('p', {}, el('button', { class: 'btn small', type: 'button', text: 'Run anyway', onclick: () => startSearch(true) })));
+    if (o.kind === 'config') n.append(el('p', {}, el('button', { class: 'btn small', type: 'button', text: 'Edit settings', onclick: () => go(2) })));
+    box.append(n);
+    if (state.reportExists) showReport();
+    checkSession();
+  }
+
+  function showResultsIfIdle() {
+    if (state.job && state.job.kind === 'scrape') return;
+    if ($('running').hidden && $('outcome').hidden) showOutcome(state.lastOutcome);
+  }
+
+  $('stopBtn').addEventListener('click', async () => {
+    $('stopBtn').disabled = true;
+    $('stopBtn').textContent = 'Stopping after the current step…';
+    try { await api('POST', '/api/stop', {}); } catch { /* ignore */ }
+  });
+  $('newSearch').addEventListener('click', () => go(4));
+
+  // ---------------------------------------------------------------- Live events
+  function connectEvents() {
+    const es = new EventSource('/api/events');
+    es.addEventListener('job', (m) => {
+      const j = JSON.parse(m.data);
+      state.job = j;
+      if (!j) { $('loginBtn').disabled = false; $('loginWaiting').hidden = true; }
+    });
+    es.addEventListener('progress', (m) => applyProgress(JSON.parse(m.data)));
+    es.addEventListener('log', (m) => {
+      const l = JSON.parse(m.data);
+      logLine(l.level, (l.group ? `[${l.group}] ` : '') + l.msg + (l.err ? ` — ${l.err}` : ''));
+    });
+    es.addEventListener('outcome', (m) => {
+      state.lastOutcome = JSON.parse(m.data);
+      if (current !== 6) { maxVisited = 6; go(6); }
+      showOutcome(state.lastOutcome);
+    });
+    es.addEventListener('session', (m) => {
+      const s = JSON.parse(m.data);
+      setSessionChip(s.loggedIn ? 'loggedIn' : 'loggedOut');
+      $('loginWaiting').hidden = true;
+      $('loginBtn').disabled = false;
+    });
+  }
+
+  // ---------------------------------------------------------------- Init
+  async function init() {
+    state = await api('GET', '/api/state');
+    cfg = state.config;
+    cfg.groups = (cfg.groups || []).filter((g) => !/\/groups\/1234567890$/.test(g.url));
+    cfg.criteria = cfg.criteria || {};
+    allAreas = Object.assign({}, state.presetAreas, cfg.criteria.areas || {});
+    $('credsHint').replaceChildren(state.hasEnvCreds
+      ? el('p', { text: 'Your email and password from the .env file will be typed into Facebook for you. You only approve 2FA.' })
+      : el('p', { text: 'You will type your login into Facebook yourself. Optional: put FB_EMAIL and FB_PASSWORD in a .env file to have it filled in.' }));
+    renderGroups(); renderAreas(); renderRequirements();
+    if (cfg.groups.length) maxVisited = 5;
+    connectEvents();
+    if (state.job && state.job.kind === 'scrape') {
+      maxVisited = 6; await go(6); showRunning(state.job.progress);
+    } else {
+      renderStepper();
+      if (state.job && state.job.kind === 'login') { setSessionChip('busy'); $('loginWaiting').hidden = false; $('loginBtn').disabled = true; }
+      else checkSession();
+    }
+  }
+  init().catch((e) => { document.querySelector('.wrap').prepend(el('div', { class: 'notice bad', text: 'Could not load: ' + e.message })); });
+})();
+</script>
+</body>
+</html>

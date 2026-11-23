@@ -1,49 +1,213 @@
 {
   "groups": [
-    { "name": "Example To-Let Group", "url": "https://www.facebook.com/groups/1234567890" }
+    {
+      "name": "Example To-Let Group",
+      "url": "https://www.facebook.com/groups/1234567890"
+    }
   ],
   "lookbackDays": 7,
   "scrape": {
     "maxPostsPerGroup": 150,
     "maxScrollsPerGroup": 60,
-    "scrollDelayMs": [3000, 8000],
-    "groupDelayMs": [20000, 60000],
+    "scrollDelayMs": [
+      3000,
+      8000
+    ],
+    "groupDelayMs": [
+      20000,
+      60000
+    ],
     "staleStopThreshold": 3
   },
   "criteria": {
     "includeKeywords": [
-      "to-let", "to let", "tolet", "for rent", "rent", "available", "sublet", "room", "single room", "flat",
-      "ভাড়া", "টু-লেট", "টু লেট", "টুলেট", "বাসা", "ফ্ল্যাট", "সাবলেট", "রুম", "সিঙ্গেল রুম"
+      "to-let",
+      "to let",
+      "tolet",
+      "for rent",
+      "rent",
+      "available",
+      "sublet",
+      "room",
+      "single room",
+      "flat",
+      "ভাড়া",
+      "টু-লেট",
+      "টু লেট",
+      "টুলেট",
+      "বাসা",
+      "ফ্ল্যাট",
+      "সাবলেট",
+      "রুম",
+      "সিঙ্গেল রুম",
+      "bhara",
+      "vara",
+      "basa",
+      "rent hobe",
+      "ভাড়া হবে",
+      "ভাড়া দেওয়া হবে",
+      "ভাড়া দেয়া হবে",
+      "সিট"
     ],
     "excludeKeywords": [
-      "looking for a room", "looking for room", "looking for a flat", "looking for flat", "looking for a seat",
-      "looking for sublet", "looking for a sublet", "need a room", "need room", "need a flat", "need flat",
-      "searching for", "room needed", "flat needed",
-      "বাসা খুঁজছি", "ফ্ল্যাট খুঁজছি", "রুম খুঁজছি", "সিট খুঁজছি", "রুম লাগবে", "বাসা লাগবে", "ফ্ল্যাট লাগবে", "রুম চাই", "বাসা চাই"
+      "looking for a room",
+      "looking for room",
+      "looking for a flat",
+      "looking for flat",
+      "looking for a seat",
+      "looking for sublet",
+      "looking for a sublet",
+      "need a room",
+      "need room",
+      "need a flat",
+      "need flat",
+      "searching for",
+      "room needed",
+      "flat needed",
+      "বাসা খুঁজছি",
+      "ফ্ল্যাট খুঁজছি",
+      "রুম খুঁজছি",
+      "সিট খুঁজছি",
+      "রুম লাগবে",
+      "বাসা লাগবে",
+      "ফ্ল্যাট লাগবে",
+      "রুম চাই",
+      "বাসা চাই",
+      "basa lagbe",
+      "room lagbe",
+      "rum lagbe",
+      "seat lagbe",
+      "flat lagbe",
+      "basa khujchi",
+      "room khujchi",
+      "basa chai",
+      "room chai",
+      "রুম প্রয়োজন",
+      "বাসা প্রয়োজন",
+      "সিট প্রয়োজন",
+      "ফ্ল্যাট প্রয়োজন",
+      "সিট লাগবে",
+      "সাবলেট লাগবে",
+      "সাবলেট খুঁজছি",
+      "রুম খুঁজতেছি",
+      "বাসা খুঁজতেছি"
     ],
     "areas": {
-      "Farmgate": ["farmgate", "farm gate", "ফার্মগেট", "ফার্মগেইট"],
-      "Rajabazar": ["rajabazar", "raja bazar", "rajabazaar", "west rajabazar", "east rajabazar", "রাজাবাজার", "রাজা বাজার"],
-      "Panthapath": ["panthapath", "panthopath", "panthpath", "pantha path", "pantho path", "পান্থপথ"],
-      "Tejturi Bazar": ["tejturi", "tejturi bazar", "তেজতুরী", "তেজতুরি"],
-      "Green Road": ["green road", "গ্রিন রোড", "গ্রীন রোড"],
-      "Kalabagan": ["kalabagan", "কলাবাগান"],
-      "Indira Road": ["indira road", "ইন্দিরা রোড"],
-      "Monipuripara": ["monipuripara", "manipuripara", "মনিপুরিপাড়া", "মণিপুরিপাড়া"],
-      "Karwan Bazar": ["karwan bazar", "kawran bazar", "karwanbazar", "kawranbazar", "কারওয়ান বাজার", "কাওরান বাজার"],
-      "Tejgaon": ["tejgaon", "তেজগাঁও"],
-      "Kathalbagan": ["kathalbagan", "কাঁঠালবাগান", "কাঠালবাগান"],
-      "Sher-e-Bangla Nagar": ["sher-e-bangla", "sher e bangla", "শেরেবাংলা", "শেরে বাংলা"]
+      "Farmgate": [
+        "farmgate",
+        "farm gate",
+        "ফার্মগেট",
+        "ফার্মগেইট",
+        "farmget",
+        "fermgate",
+        "ফার্ম গেট"
+      ],
+      "Rajabazar": [
+        "rajabazar",
+        "raja bazar",
+        "rajabazaar",
+        "west rajabazar",
+        "east rajabazar",
+        "রাজাবাজার",
+        "রাজা বাজার",
+        "rajabajar",
+        "raja bajar",
+        "পশ্চিম রাজাবাজার",
+        "পূর্ব রাজাবাজার"
+      ],
+      "Panthapath": [
+        "panthapath",
+        "panthopath",
+        "panthpath",
+        "pantha path",
+        "pantho path",
+        "পান্থপথ",
+        "panthopoth",
+        "panthapoth",
+        "পান্থ পথ"
+      ],
+      "Tejturi Bazar": [
+        "tejturi",
+        "tejturi bazar",
+        "তেজতুরী",
+        "তেজতুরি",
+        "tejturi bajar",
+        "তেজতুরি বাজার"
+      ],
+      "Green Road": [
+        "green road",
+        "গ্রিন রোড",
+        "গ্রীন রোড",
+        "greenroad",
+        "গ্রীনরোড"
+      ],
+      "Kalabagan": [
+        "kalabagan",
+        "কলাবাগান"
+      ],
+      "Indira Road": [
+        "indira road",
+        "ইন্দিরা রোড"
+      ],
+      "Monipuripara": [
+        "monipuripara",
+        "manipuripara",
+        "মনিপুরিপাড়া",
+        "মণিপুরিপাড়া"
+      ],
+      "Karwan Bazar": [
+        "karwan bazar",
+        "kawran bazar",
+        "karwanbazar",
+        "kawranbazar",
+        "কারওয়ান বাজার",
+        "কাওরান বাজার",
+        "kawran bajar",
+        "karwan bajar",
+        "কাওরানবাজার",
+        "কারওয়ানবাজার"
+      ],
+      "Tejgaon": [
+        "tejgaon",
+        "তেজগাঁও",
+        "tejgao",
+        "তেজগাও"
+      ],
+      "Kathalbagan": [
+        "kathalbagan",
+        "কাঁঠালবাগান",
+        "কাঠালবাগান"
+      ],
+      "Sher-e-Bangla Nagar": [
+        "sher-e-bangla",
+        "sher e bangla",
+        "শেরেবাংলা",
+        "শেরে বাংলা"
+      ]
     },
-    "budget": { "min": 3000, "max": 12000 },
-    "bedrooms": { "min": 1, "max": 1 },
-    "tenantType": ["bachelor"],
+    "budget": {
+      "min": 3000,
+      "max": 12000
+    },
+    "bedrooms": {
+      "min": 1,
+      "max": 1
+    },
+    "tenantType": [
+      "bachelor"
+    ],
     "gender": null,
     "features": {
-      "required": ["attachedBath"],
-      "preferred": ["balcony"]
+      "required": [
+        "attachedBath"
+      ],
+      "preferred": [
+        "balcony"
+      ]
     },
-    "excludeListingTypes": ["seat"],
+    "excludeListingTypes": [
+      "seat"
+    ],
     "strict": false
   }
 }

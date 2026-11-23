@@ -169,3 +169,37 @@ export async function importCookies(ctx: BrowserContext, file: string): Promise<
   );
   return fb.length;
 }
+
+/**
+ * Opens facebook.com in the visible window and waits (no terminal needed) until the user
+ * has logged in, closed the window, or the timeout passes. Types .env credentials if present.
+ */
+export async function interactiveLogin(
+  ctx: BrowserContext,
+  page: Page,
+  creds: Credentials | null,
+  timeoutMs: number,
+): Promise<boolean> {
+  let closed = false;
+  ctx.on('close', () => {
+    closed = true;
+  });
+  await page.goto(FB_HOME, { waitUntil: 'domcontentloaded' });
+  if (creds && (await hasLoginForm(page))) await submitCredentials(page, creds);
+  let loggedIn = false;
+  const deadline = Date.now() + timeoutMs;
+  while (!closed && Date.now() < deadline) {
+    await sleep(2000);
+    try {
+      const url = page.url();
+      loggedIn = await hasSessionCookie(ctx);
+      if (loggedIn && !isLoginUrl(url) && !is2faUrl(url) && !(await hasLoginForm(page))) {
+        await sleep(1500);
+        return true;
+      }
+    } catch {
+      if (closed) break;
+    }
+  }
+  return loggedIn;
+}

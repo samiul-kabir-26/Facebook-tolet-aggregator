@@ -1,6 +1,6 @@
 # To-Let Aggregator
 
-> New here? Read the step-by-step guide in [HOW_TO_USE.md](HOW_TO_USE.md).
+> New here? Run `npm run ui` for the step-by-step web interface, and read [HOW_TO_USE.md](HOW_TO_USE.md).
 
 Collects to-let posts from your Facebook groups, filters them by your criteria, and opens a report.
 It is read-only and runs only on your machine, in a real Chromium window that uses your own Facebook session.
@@ -11,6 +11,14 @@ It is read-only and runs only on your machine, in a real Chromium window that us
 npm install
 npx playwright install chromium
 ```
+
+## Web interface
+
+```bash
+npm run ui    # opens http://127.0.0.1:4317 — login → groups → areas → requirements → search → results
+```
+
+The rest of this README covers the same features as terminal commands.
 
 ## 2. Log in to Facebook (pick one)
 

@@ -152,3 +152,64 @@ describe('seeker detection', () => {
     expect(extract(n('To-let, bachelor wanted, room available'), c).isSeeker).toBe(false);
   });
 });
+
+describe('Bangla and Banglish', () => {
+  it.each([
+    ['ভাড়া সাড়ে ছয় হাজার টাকা', 6500],
+    ['দশ হাজার টাকা', 10000],
+    ['ভাড়া দেড় হাজার', null], // 1500 is below the plausible-rent floor
+    ['ভাড়াঃ ৬ হাজার ৫০০ টাকা', 6500],
+    ['ভাড়া ৬৫০০/=', 6500],
+    ['vara 7000/= only', 7000],
+    ['bhara 8 hajar', 8000],
+    ['পনেরো হাজার টাকা ভাড়া, অগ্রিম দুই মাস', 15000],
+  ])('price: %s → %s', (text, want) => {
+    expect(extractPrice(n(text))).toBe(want);
+  });
+
+  it.each([
+    ['1ta room', 1],
+    ['ekta room bhara', 1],
+    ['duita room', 2],
+    ['রুম ১টি', 1],
+    ['বেড রুম ২টি', 2],
+    ['bedroom: 3', 3],
+  ])('rooms: %s → %d', (text, want) => {
+    expect(extractBedrooms(n(text))).toBe(want);
+  });
+
+  it('does not read a rent as a room count', () => {
+    expect(extractBedrooms(n('room 7000 tk'))).toBeNull();
+  });
+
+  it.each([
+    ['atach bath ase', true],
+    ['attachd bathroom', true],
+    ['এ্যাটাস্ট বাথরুম', true],
+    ['এটাচ্‌ড টয়লেট', true],
+    ['লাগোয়া বাথরুম', true],
+  ])('attached bath: %s', (text, want) => {
+    expect(extractFeatures(n(text)).attachedBath).toBe(want);
+  });
+
+  it.each([
+    ['belkoni ase', true],
+    ['বেলকুনী সহ', true],
+    ['baranda nai', false],
+    ['বারান্দা নাই', false],
+  ])('balcony: %s → %s', (text, want) => {
+    expect(extractFeatures(n(text)).balcony).toBe(want);
+  });
+
+  it('folds spelling variants (chandrabindu, long vowels)', () => {
+    expect(n('খুঁজছি')).toBe(n('খুজছি'));
+    expect(n('চাকুরীজীবি')).toBe(n('চাকুরিজিবি'));
+    expect(extractTenant(n('চাকরীজীবি ব্যাচেলর')).tenantTypes).toEqual(['bachelor']);
+  });
+
+  it('treats "X প্রয়োজন" correctly', () => {
+    const c = exampleCriteria();
+    expect(extract(n('একটি রুম প্রয়োজন'), c).isSeeker).toBe(true);
+    expect(extract(n('রুম ভাড়া হবে, ব্যাচেলর প্রয়োজন'), c).isSeeker).toBe(false);
+  });
+});

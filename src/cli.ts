@@ -2,7 +2,6 @@ import readline from 'node:readline';
 import { Command, InvalidArgumentError } from 'commander';
 import {
   CheckpointError,
-  ensureLoggedIn,
   FB_HOME,
   hasLoginForm,
   hasSessionCookie,
@@ -10,27 +9,15 @@ import {
   isLoggedIn,
   NotLoggedInError,
   submitCredentials,
-  warnIfNotEnglish,
 } from './browser/auth.js';
 import { getPage, launchContext } from './browser/context.js';
-import { randomDelay } from './browser/human.js';
-import {
-  ConfigError,
-  loadConfig,
-  loadCredentials,
-  normalizeGroupUrl,
-  readRawConfig,
-  writeRawConfig,
-  type GroupConfig,
-} from './config.js';
+import { ConfigError, loadConfig, loadCredentials, normalizeGroupUrl, readRawConfig, writeRawConfig } from './config.js';
 import { openDb } from './db/client.js';
-import { Repository, type GroupRunInfo } from './db/repository.js';
+import { Repository } from './db/repository.js';
 import { logger } from './logger.js';
-import { buildReport, openFile, processPost } from './pipeline.js';
-import { scrapeGroup } from './scraper/groupScraper.js';
-
-const MIN_RUN_GAP_MS = 30 * 60_000;
-const DAY = 86_400_000;
+import { buildReport, openFile } from './pipeline.js';
+import { runScrape } from './scrape.js';
+import { startUi } from './ui/server.js';
 
 function positiveInt(v: string): number {
   const n = Number(v);
@@ -153,103 +140,22 @@ interface ScrapeOpts {
 }
 
 async function scrapeCmd(opts: ScrapeOpts): Promise<void> {
-  const cfg = loadConfig();
-  let groups: GroupConfig[] = cfg.groups;
-  if (opts.group) {
-    const url = normalizeGroupUrl(opts.group);
-    if (!url) throw new ConfigError(`--group: not a Facebook group URL: ${opts.group}`);
-    groups = [cfg.groups.find((g) => g.url === url) ?? { name: url.split('/groups/')[1] ?? url, url }];
-  }
-  if (!groups.length) throw new ConfigError('No groups configured. Add one with: npm run groups -- add <group url>');
-
-  const repo = new Repository(openDb());
-  const last = repo.lastFinishedRun();
-  if (!opts.force && last?.finished_at && Date.now() - last.finished_at < MIN_RUN_GAP_MS) {
-    const mins = Math.ceil((MIN_RUN_GAP_MS - (Date.now() - last.finished_at)) / 60_000);
-    throw new ConfigError(`Last run finished less than 30 minutes ago. Wait ~${mins} min, or pass --force.`);
-  }
-
-  const lookbackDays = opts.days ?? cfg.lookbackDays;
-  const maxPosts = opts.maxPosts ?? cfg.scrape.maxPostsPerGroup;
-  const ctx = await launchContext();
-  const groupInfos: GroupRunInfo[] = [];
-  const errors: string[] = [];
-  let runId: number | null = null;
-  let postsSeen = 0;
-  let postsNew = 0;
-  let postsMatched = 0;
-
-  try {
-    const page = await getPage(ctx);
-    await ensureLoggedIn(page, loadCredentials(), logger);
-    await warnIfNotEnglish(page, logger);
-
-    const startedAt = new Date();
-    runId = repo.createRun(startedAt, lookbackDays);
-    const cutoff = new Date(startedAt.getTime() - lookbackDays * DAY);
-    const budget = { remaining: groups.length * cfg.scrape.maxScrollsPerGroup };
-
-    for (const [i, g] of groups.entries()) {
-      logger.info({ group: g.name }, `Scraping group ${i + 1}/${groups.length}`);
-      try {
-        const res = await scrapeGroup(page, g, {
-          cutoff,
-          now: new Date(),
-          maxPosts,
-          maxScrolls: cfg.scrape.maxScrollsPerGroup,
-          scrollDelayMs: cfg.scrape.scrollDelayMs,
-          staleStopThreshold: cfg.scrape.staleStopThreshold,
-          budget,
-          log: logger,
-        });
-        const now = new Date();
-        const items = res.posts.map((p) => processPost(p, cfg.criteria, now));
-        const created = repo.upsertPosts(items, runId);
-        const matched = items.filter((it) => it.evaluation.matched).length;
-        postsSeen += items.length;
-        postsNew += created;
-        postsMatched += matched;
-        groupInfos.push({ name: g.name, url: g.url, collected: items.length, error: null });
-        logger.info(
-          { group: g.name, collected: items.length, new: created, matched, scrolls: res.scrolls, stop: res.stopReason },
-          'Group done',
-        );
-      } catch (e) {
-        if (e instanceof CheckpointError || e instanceof NotLoggedInError) throw e;
-        const msg = (e as Error).message.split('\n')[0] ?? String(e);
-        logger.error({ group: g.name, err: msg }, 'Group failed; continuing');
-        groupInfos.push({ name: g.name, url: g.url, collected: 0, error: msg });
-        errors.push(`${g.name}: ${msg}`);
-      }
-      if (i < groups.length - 1) {
-        logger.info('Pausing before the next group…');
-        await randomDelay(cfg.scrape.groupDelayMs);
-      }
-    }
-  } catch (e) {
-    if (e instanceof CheckpointError || e instanceof NotLoggedInError) errors.push(e.message);
-    throw e;
-  } finally {
-    if (runId !== null) repo.finishRun(runId, { postsSeen, postsNew, postsMatched, groups: groupInfos, errors });
-    await ctx.close().catch(() => undefined);
-  }
-
-  const report = buildReport(repo, cfg, { days: lookbackDays }, new Date());
+  const r = await runScrape(opts);
   console.log('\n──────── Run summary ────────');
-  for (const g of groupInfos) console.log(`  ${g.name}: ${g.error ? `FAILED (${g.error})` : `${g.collected} posts`}`);
-  console.log(`  New posts:      ${postsNew}`);
-  console.log(`  Matched (run):  ${postsMatched}`);
-  console.log(`  In report:      ${report.matched} listings (last ${lookbackDays} days)`);
-  if (errors.length) console.log(`  Errors:         ${errors.length}`);
-  console.log(`  Report: ${report.htmlPath}\n  CSV:    ${report.csvPath}\n`);
-  if (opts.open) openFile(report.latestPath);
+  for (const g of r.groups) console.log(`  ${g.name}: ${g.error ? `FAILED (${g.error})` : `${g.collected} posts`}`);
+  console.log(`  New posts:      ${r.postsNew}`);
+  console.log(`  Matched (run):  ${r.postsMatched}`);
+  console.log(`  In report:      ${r.report.matched} matches, ${r.report.total - r.report.matched} filtered out (last ${r.lookbackDays} days)`);
+  if (r.errors.length) console.log(`  Errors:         ${r.errors.length}`);
+  console.log(`  Report: ${r.report.htmlPath}\n  CSV:    ${r.report.csvPath}\n`);
+  if (opts.open) openFile(r.report.latestPath);
 }
 
 function reportCmd(opts: { days?: number; all?: boolean; open: boolean }): void {
   const cfg = loadConfig();
   const repo = new Repository(openDb());
   const report = buildReport(repo, cfg, opts, new Date());
-  console.log(`${report.matched} matching listings.\nReport: ${report.htmlPath}\nCSV:    ${report.csvPath}`);
+  console.log(`${report.matched} matches, ${report.total - report.matched} filtered out.\nReport: ${report.htmlPath}\nCSV:    ${report.csvPath}`);
   if (opts.open) openFile(report.latestPath);
 }
 
@@ -309,6 +215,13 @@ program
   .option('--no-open', 'do not open the report when done')
   .option('--force', 'ignore the 30-minute gap between runs')
   .action(action(scrapeCmd));
+
+program
+  .command('ui')
+  .description('Start the local step-by-step web interface')
+  .option('--port <n>', 'port to listen on (127.0.0.1 only)', positiveInt, 4317)
+  .option('--no-open', 'do not open the browser automatically')
+  .action((opts: { port: number; open: boolean }) => startUi(opts));
 
 program
   .command('report')

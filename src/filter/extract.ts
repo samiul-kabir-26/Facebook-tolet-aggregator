@@ -1,6 +1,6 @@
 import type { Criteria } from '../config.js';
 import type { Extracted, FeatureFlags, Gender, ListingType, TenantType } from '../types.js';
-import { normalizeText } from './normalize.js';
+import { foldBangla, normalizeText } from './normalize.js';
 
 // ---------------------------------------------------------------------------
 // Term matching helpers. All matching runs on normalizeText() output, so every
@@ -38,8 +38,11 @@ export function containsTerm(textNorm: string, term: string): boolean {
 
 /** Compile a hand-written regex source that may contain Bangla literals. */
 function rx(src: string, flags = ''): RegExp {
-  return new RegExp(src.normalize('NFKC'), flags);
+  return new RegExp(foldBangla(src.normalize('NFKC')), flags);
 }
+
+/** Normalizes a Bangla literal the same way post text is normalized. */
+const bn = (s: string) => foldBangla(s.normalize('NFKC'));
 
 function anyRe(res: RegExp[], text: string): boolean {
   return res.some((r) => r.test(text));
@@ -49,9 +52,9 @@ function anyRe(res: RegExp[], text: string): boolean {
 // Price
 // ---------------------------------------------------------------------------
 
-const RENT_TERMS = ['rent', 'rental', 'tk', 'taka', 'bdt', 'ভাড়া', 'টাকা', '৳', '/-'];
+const RENT_TERMS = ['rent', 'rental', 'tk', 'taka', 'bdt', 'bhara', 'vara', 'vhara', 'ভাড়া', 'টাকা', '৳', '/-', '/='];
 const IGNORE_TERMS = [
-  'advance', 'অগ্রিম', 'এডভান্স', 'অ্যাডভান্স', 'deposit', 'security money', 'জামানত',
+  'advance', 'adv', 'অগ্রিম', 'এডভান্স', 'অ্যাডভান্স', 'deposit', 'security money', 'জামানত',
   'service charge', 'সার্ভিস চার্জ', 'gas bill', 'গ্যাস বিল', 'current bill', 'electricity', 'বিদ্যুৎ বিল',
   'utility', 'utilities', 'sqft', 'sq ft', 'sft', 'square feet', 'স্কয়ার ফিট', 'বর্গফুট',
   'floor', 'তলা', 'phone', 'mobile', 'call', 'contact', 'whatsapp', 'imo', 'যোগাযোগ', 'মোবাইল', 'ফোন',
@@ -90,8 +93,31 @@ function nearest(num: Span, kws: Span[]): number {
   return best;
 }
 
+const BN_NUMBER_WORDS: Record<string, number> = {
+  'এক': 1, 'দেড়': 1.5, 'দুই': 2, 'আড়াই': 2.5, 'তিন': 3, 'চার': 4, 'পাঁচ': 5, 'ছয়': 6, 'সাত': 7, 'আট': 8,
+  'নয়': 9, 'দশ': 10, 'এগারো': 11, 'এগার': 11, 'বারো': 12, 'বার': 12, 'তেরো': 13, 'তের': 13, 'চৌদ্দ': 14,
+  'পনেরো': 15, 'পনের': 15, 'ষোল': 16, 'ষোলো': 16, 'সতেরো': 17, 'সতের': 17, 'আঠারো': 18, 'আঠার': 18, 'উনিশ': 19,
+  'বিশ': 20, 'পঁচিশ': 25, 'ত্রিশ': 30,
+};
+const BN_NUM_MAP = new Map(Object.entries(BN_NUMBER_WORDS).map(([k, v]) => [bn(k), v]));
+const BN_NUM_ALT = [...BN_NUM_MAP.keys()].sort((a, b) => b.length - a.length).map(escapeRe).join('|');
+const HAJAR = '(?:হাজার|hajar|hazar)';
+/** "সাড়ে ছয় হাজার" → 6500, "দশ হাজার" → 10000 */
+const BN_WORD_THOUSANDS_RE = rx(`(?<![${BN}])(সাড়ে\\s*)?(${BN_NUM_ALT})\\s*${HAJAR}`, 'g');
+/** "৬ হাজার ৫০০" → 6500 */
+const DIGIT_THOUSANDS_HUNDREDS_RE = rx(`(?<![\\d.,])(\\d{1,3})\\s*${HAJAR}\\s*(\\d{3})(?!\\d)`, 'g');
+
+/** Rewrites Bangla number words / "x হাজার yyy" as plain digits so the number scanner sees them. */
+export function expandBanglaNumbers(textNorm: string): string {
+  return textNorm
+    .replace(BN_WORD_THOUSANDS_RE, (_m, sare: string | undefined, word: string) =>
+      String(Math.round(((BN_NUM_MAP.get(word) ?? 0) + (sare ? 0.5 : 0)) * 1000)),
+    )
+    .replace(DIGIT_THOUSANDS_HUNDREDS_RE, (_m, th: string, rest: string) => String(Number(th) * 1000 + Number(rest)));
+}
+
 export function extractPrice(textNorm: string): number | null {
-  const text = textNorm.replace(PHONE_RE, (m) => '#'.repeat(m.length));
+  const text = expandBanglaNumbers(textNorm).replace(PHONE_RE, (m) => '#'.repeat(m.length));
   const rentKws = spans(RENT_KW_RE, text);
   const ignoreKws = spans(IGNORE_KW_RE, text);
 
@@ -129,6 +155,7 @@ export function extractPrice(textNorm: string): number | null {
 
 const WORD_NUMS: Record<string, number> = {
   one: 1, single: 1, two: 2, double: 2, three: 3, four: 4,
+  ekta: 1, ek: 1, duita: 2, duta: 2, dui: 2, tinta: 3, tin: 3, charta: 4, char: 4,
   'এক': 1, 'একটি': 1, 'একটা': 1, 'সিঙ্গেল': 1, 'দুই': 2, 'দুইটি': 2, 'দুটি': 2, 'দুটো': 2, 'দুইটা': 2,
   'তিন': 3, 'তিনটি': 3, 'তিনটা': 3, 'চার': 4, 'চারটি': 4, 'চারটা': 4,
 };
@@ -136,19 +163,31 @@ const WORD_NUMS: Record<string, number> = {
 const ROOM_UNIT_LATIN = '(?:bed(?:room)?s?|bhk|br|rooms?)(?![a-z])';
 const ROOM_UNIT_BN = '(?:রুম|বেড|কক্ষ)';
 
-const BED_DIGIT_RE = rx(`(?<!\\d)(\\d)\\s*(?:টি|টা)?\\s*(?:${ROOM_UNIT_LATIN}|${ROOM_UNIT_BN})`, 'g');
-const BED_WORD_LATIN_RE = rx(`(?<![a-z])(one|single|two|double|three|four)\\s*(?:bed(?:room)?s?|rooms?)(?![a-z])`, 'g');
+const BED_DIGIT_RE = rx(`(?<![\\d.,])(\\d)\\s*(?:টি|টা|খানা|ti|ta|t)?\\s*(?:${ROOM_UNIT_LATIN}|${ROOM_UNIT_BN})`, 'g');
+/** "রুম ২টি", "bedroom: 2" (count after the noun). */
+const BED_DIGIT_AFTER_RE = rx(
+  `(?<![a-z])(?:bed ?rooms?|rooms?)\\s*[:ঃ-]?\\s*(\\d)(?:\\s*(?:টি|টা|ti|ta))?(?![\\d,.]|\\s*(?:k|tk|taka|টাকা|হাজার)(?![a-z]))|(?:বেড ?রুম|রুম|কক্ষ)\\s*[:ঃ-]?\\s*(\\d)\\s*(?:টি|টা)(?![\\d])`,
+  'g',
+);
+const BED_WORD_LATIN_RE = rx(
+  `(?<![a-z])(one|single|two|double|three|four|ekta|ek|duita|duta|dui|tinta|tin|charta|char)\\s*(?:bed(?:room)?s?|rooms?|rum)(?![a-z])`,
+  'g',
+);
 const BED_WORD_BN_RE = rx(
   `(?<![${BN}])(একটি|একটা|এক|সিঙ্গেল|দুইটি|দুইটা|দুটি|দুটো|দুই|তিনটি|তিনটা|তিন|চারটি|চারটা|চার)\\s*${ROOM_UNIT_BN}`,
   'g',
 );
 
-const WORD_NUMS_NORM = new Map(Object.entries(WORD_NUMS).map(([k, v]) => [k.normalize('NFKC'), v]));
+const WORD_NUMS_NORM = new Map(Object.entries(WORD_NUMS).map(([k, v]) => [bn(k), v]));
 
 export function extractBedrooms(textNorm: string, listingTypes: ListingType[] = []): number | null {
   const found: { idx: number; n: number }[] = [];
   for (const m of textNorm.matchAll(BED_DIGIT_RE)) {
     const n = Number(m[1]);
+    if (n >= 1 && n <= 9) found.push({ idx: m.index, n });
+  }
+  for (const m of textNorm.matchAll(BED_DIGIT_AFTER_RE)) {
+    const n = Number(m[1] ?? m[2]);
     if (n >= 1 && n <= 9) found.push({ idx: m.index, n });
   }
   for (const re of [BED_WORD_LATIN_RE, BED_WORD_BN_RE]) {
@@ -228,10 +267,10 @@ export function extractAreas(textNorm: string, configured: Record<string, string
 // Tenant type and gender
 // ---------------------------------------------------------------------------
 
-const FAMILY_RES = [rx('(?<![a-z])famil(?:y|ies)(?![a-z])'), rx('ফ্যামিলি|ফ্যামেলি|ফেমিলি|পরিবার')];
+const FAMILY_RES = [rx('(?<![a-z])(?:famil(?:y|ies)|famili|fammily|femili)(?![a-z])'), rx('ফ্যামিলি|ফ্যামেলি|ফেমিলি|ফেমেলি|পরিবার')];
 const BACHELOR_RES = [
-  rx('(?<![a-z])(?:bachelors?|students?|mess|job ?holders?)(?![a-z])'),
-  rx('ব্যাচেলর|ব্যাচেলার|ব্যচেলর|ব্যাচলর|ছাত্র|শিক্ষার্থী|চাকরিজীবী|চাকুরীজীবী|মেস(?!েজ|েঞ্জ)'),
+  rx('(?<![a-z])(?:bachelors?|bachelar|bacelor|becholor|bechelor|students?|mess|job ?holders?|service ?holders?)(?![a-z])'),
+  rx('ব্যাচেলর|ব্যাচেলার|ব্যচেলর|ব্যাচলর|বেচেলর|বেচেলার|ছাত্র|শিক্ষার্থী|চাকরিজীবী|চাকুরীজীবী|চাকরীজীবি|মেস(?!েজ|েঞ্জ)'),
 ];
 const BACHELOR_NEGATED_RES = [
   rx('(?<![a-z])(?:no|not for|not allowed for)\\s+bachelors?(?![a-z])'),
@@ -245,9 +284,9 @@ const FAMILY_ONLY_RES = [
 
 const FEMALE_RES = [
   rx('(?<![a-z])(?:female|ladies|lady|girls?|women|woman)(?![a-z])'),
-  rx('মহিলা|মেয়ে|ছাত্রী|নারী'),
+  rx('মহিলা|মেয়ে|ছাত্রী|নারী|লেডিস'),
 ];
-const MALE_RES = [rx('(?<![a-z])(?:male|boys?|gents)(?![a-z])'), rx('ছেলে|ছাত্র(?!ী)|পুরুষ')];
+const MALE_RES = [rx('(?<![a-z])(?:male|boys?|gents)(?![a-z])'), rx('ছেলে|ছাত্র(?!ী)|পুরুষ|জেন্টস')];
 const FEMALE_ONLY_RES = [
   rx('(?<![a-z])(?:only (?:for )?(?:female|ladies|girls|women)|(?:female|ladies|girls|women) only)(?![a-z])'),
   rx('(?:শুধু|শুধুমাত্র|কেবল)\\s*(?:মহিলা|মেয়ে|ছাত্রী)'),
@@ -290,7 +329,7 @@ const LISTING_RES: Record<ListingType, RegExp[]> = {
     rx('(?<![a-z])(?<!(?:bed|drawing|dining|living|wash|bath|store|class|show)\\s?)rooms?(?![a-z])'),
     rx('(?<!বেড|বেড |ড্রয়িং |ডাইনিং |ওয়াশ|বাথ)রুম'),
   ],
-  flat: [rx('(?<![a-z])(?:flat|apartment)s?(?![a-z])'), rx('ফ্ল্যাট|ফ্লাট|অ্যাপার্টমেন্ট')],
+  flat: [rx('(?<![a-z])(?:flat|apartment)s?(?![a-z])'), rx('ফ্ল্যাট|ফ্লাট|ফ্লেট|অ্যাপার্টমেন্ট')],
 };
 
 export function extractListingTypes(textNorm: string): ListingType[] {
@@ -301,13 +340,13 @@ export function extractListingTypes(textNorm: string): ListingType[] {
 // Features: attached bath, balcony
 // ---------------------------------------------------------------------------
 
-const ATTACH_BN = '(?:এটাচ|এটাচড|এটাচ্ড|এ্যাটাচ|এ্যাটাচড|অ্যাটাচ|অ্যাটাচড|এটাস্ট|সংযুক্ত)';
+const ATTACH_BN = '(?:এটাচ|এটাচড|এটাচ্ড|এ্যাটাচ|এ্যাটাচড|অ্যাটাচ|অ্যাটাচড|এটাস্ট|এ্যাটাস্ট|অ্যাটাস্ট|এটাষ্ট|সংযুক্ত|লাগোয়া)';
 const BATH_BN = '(?:বাথ|বাথরুম|টয়লেট|ওয়াশরুম|ওয়াশ রুম)';
 const ATTACHED_POS = [
-  rx('attach(?:ed)?\\s*(?:bath|toilet|wash\\s?room)'),
-  rx('(?:bath(?:room)?|toilet|wash\\s?room)\\s*(?:is\\s*)?attach(?:ed)?'),
+  rx('at+ach(?:ed|d)?\\s*(?:bath|toilet|wash\\s?room)'),
+  rx('(?:bath(?:room)?|toilet|wash\\s?room)\\s*(?:is\\s*)?at+ach(?:ed|d)?'),
   rx('(?<![a-z])with\\s+(?:an?\\s+)?(?:attached\\s+)?(?:bath(?:room)?|toilet|wash\\s?room)(?![a-z])'),
-  rx('(?<![a-z])attach(?:ed)?(?![a-z])'),
+  rx('(?<![a-z])at+ach(?:ed|d)?(?![a-z])'),
   rx(`${ATTACH_BN}\\s*${BATH_BN}`),
   rx(`${BATH_BN}\\s*${ATTACH_BN}`),
   rx(ATTACH_BN),
@@ -319,12 +358,13 @@ const ATTACHED_NEG = [
 ];
 
 const BALCONY_POS = [
-  rx('(?<![a-z])(?:balcony|balconi|belcony|belkoni|veranda|verandah)(?![a-z])'),
-  rx('বারান্দা|বেলকনি|ব্যালকনি|বেলকুনি|বেলকোনি|ব্যালকোনি'),
+  rx('(?<![a-z])(?:balcony|balconi|belcony|belconi|belkoni|balkoni|belkuni|veranda|verandah|baranda|barandah)(?![a-z])'),
+  rx('বারান্দা|বেলকনি|ব্যালকনি|বেলকুনি|বেলকোনি|ব্যালকোনি|ব্যলকনি|বেলকনী'),
 ];
 const BALCONY_NEG = [
   rx('(?<![a-z])(?:no|without)\\s+(?:a\\s+)?(?:balcony|veranda)'),
-  rx('(?:বারান্দা|বেলকনি|ব্যালকনি)\\s*(?:নেই|নাই)'),
+  rx('(?:বারান্দা|বেলকনি|ব্যালকনি|বেলকুনি)\\s*(?:নেই|নাই)'),
+  rx('(?<![a-z])(?:balcony|belkoni|baranda)\\s+(?:nai|nei)(?![a-z])'),
 ];
 
 export function extractFeatures(textNorm: string): FeatureFlags {
