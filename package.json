@@ -1,0 +1,37 @@
+{
+  "name": "tolet-aggregator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "login": "tsx src/cli.ts login",
+    "import-cookies": "tsx src/cli.ts import-cookies",
+    "groups": "tsx src/cli.ts groups",
+    "scrape": "tsx src/cli.ts scrape",
+    "report": "tsx src/cli.ts report",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "commander": "^15.1.0",
+    "pino": "^10.4.0",
+    "pino-pretty": "^13.2.0",
+    "playwright": "^1.65.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.6",
+    "eslint": "^10.15.0",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.73.0",
+    "vitest": "^5.1.1"
+  }
+}

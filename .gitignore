@@ -1,0 +1,7 @@
+node_modules/
+profile/
+data/
+output/
+config.json
+.env
+cookies*.json

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "bn-room-attached",
+    "text": "টু-লেট! পশ্চিম রাজাবাজারে ব্যাচেলরদের জন্য একটি সিঙ্গেল রুম ভাড়া হবে। এটাচ বাথ ও বারান্দা আছে। ভাড়া ৭,৫০০ টাকা। অগ্রিম ১৫০০০। যোগাযোগ: ০১৭১২৩৪৫৬৭৮",
+    "expect": { "price": 7500, "bedrooms": 1, "areas": ["Rajabazar"], "tenantTypes": ["bachelor"], "attachedBath": true, "balcony": true, "matched": true }
+  },
+  {
+    "id": "en-farmgate-sublet",
+    "text": "Sublet available near Farmgate (Tejturi Bazar). 1 room with attached bathroom, 3 bed flat. Rent 8k. Bachelor/job holder preferred. Call 01812-345678",
+    "expect": { "price": 8000, "bedrooms": 1, "areas": ["Farmgate", "Tejturi Bazar"], "tenantTypes": ["bachelor"], "attachedBath": true, "matched": true }
+  },
+  {
+    "id": "mixed-panthapath-family-only",
+    "text": "To-let: Panthopath e 2 bed 2 bath flat, only family. Rent 22000/- service charge 2000",
+    "expect": { "price": 22000, "bedrooms": 2, "areas": ["Panthapath"], "tenantTypes": ["family"], "matched": false }
+  },
+  {
+    "id": "seeker",
+    "text": "Looking for a room near Farmgate with attached bath, budget 7000 tk. Bachelor.",
+    "expect": { "isSeeker": true, "matched": false }
+  },
+  {
+    "id": "mirpur",
+    "text": "Mirpur 10 e single room bhara hobe bachelor der jonno, rent 6000 tk, attached bath",
+    "expect": { "areas": [], "matched": false }
+  },
+  {
+    "id": "common-bath",
+    "text": "রাজাবাজারে ব্যাচেলর মেসে একটি রুম ভাড়া, কমন বাথ। ভাড়া ৫০০০ টাকা",
+    "expect": { "attachedBath": false, "matched": false }
+  },
+  {
+    "id": "seat-only",
+    "text": "ফার্মগেট মেসে সিট ভাড়া হবে, ছাত্রদের জন্য। প্রতি সিট ৩৫০০ টাকা",
+    "expect": { "listingTypes": ["seat"], "matched": false }
+  },
+  {
+    "id": "bachelor-not-allowed",
+    "text": "গ্রিন রোডে ১ রুম ভাড়া, এটাচ বাথ। ব্যাচেলর ভাড়া দেওয়া হবে না। ভাড়া ৯০০০",
+    "expect": { "tenantTypes": [], "matched": true }
+  }
+]

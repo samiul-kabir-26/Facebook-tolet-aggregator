@@ -1,0 +1,49 @@
+{
+  "groups": [
+    { "name": "Example To-Let Group", "url": "https://www.facebook.com/groups/1234567890" }
+  ],
+  "lookbackDays": 7,
+  "scrape": {
+    "maxPostsPerGroup": 150,
+    "maxScrollsPerGroup": 60,
+    "scrollDelayMs": [3000, 8000],
+    "groupDelayMs": [20000, 60000],
+    "staleStopThreshold": 3
+  },
+  "criteria": {
+    "includeKeywords": [
+      "to-let", "to let", "tolet", "for rent", "rent", "available", "sublet", "room", "single room", "flat",
+      "ভাড়া", "টু-লেট", "টু লেট", "টুলেট", "বাসা", "ফ্ল্যাট", "সাবলেট", "রুম", "সিঙ্গেল রুম"
+    ],
+    "excludeKeywords": [
+      "looking for a room", "looking for room", "looking for a flat", "looking for flat", "looking for a seat",
+      "looking for sublet", "looking for a sublet", "need a room", "need room", "need a flat", "need flat",
+      "searching for", "room needed", "flat needed",
+      "বাসা খুঁজছি", "ফ্ল্যাট খুঁজছি", "রুম খুঁজছি", "সিট খুঁজছি", "রুম লাগবে", "বাসা লাগবে", "ফ্ল্যাট লাগবে", "রুম চাই", "বাসা চাই"
+    ],
+    "areas": {
+      "Farmgate": ["farmgate", "farm gate", "ফার্মগেট", "ফার্মগেইট"],
+      "Rajabazar": ["rajabazar", "raja bazar", "rajabazaar", "west rajabazar", "east rajabazar", "রাজাবাজার", "রাজা বাজার"],
+      "Panthapath": ["panthapath", "panthopath", "panthpath", "pantha path", "pantho path", "পান্থপথ"],
+      "Tejturi Bazar": ["tejturi", "tejturi bazar", "তেজতুরী", "তেজতুরি"],
+      "Green Road": ["green road", "গ্রিন রোড", "গ্রীন রোড"],
+      "Kalabagan": ["kalabagan", "কলাবাগান"],
+      "Indira Road": ["indira road", "ইন্দিরা রোড"],
+      "Monipuripara": ["monipuripara", "manipuripara", "মনিপুরিপাড়া", "মণিপুরিপাড়া"],
+      "Karwan Bazar": ["karwan bazar", "kawran bazar", "karwanbazar", "kawranbazar", "কারওয়ান বাজার", "কাওরান বাজার"],
+      "Tejgaon": ["tejgaon", "তেজগাঁও"],
+      "Kathalbagan": ["kathalbagan", "কাঁঠালবাগান", "কাঠালবাগান"],
+      "Sher-e-Bangla Nagar": ["sher-e-bangla", "sher e bangla", "শেরেবাংলা", "শেরে বাংলা"]
+    },
+    "budget": { "min": 3000, "max": 12000 },
+    "bedrooms": { "min": 1, "max": 1 },
+    "tenantType": ["bachelor"],
+    "gender": null,
+    "features": {
+      "required": ["attachedBath"],
+      "preferred": ["balcony"]
+    },
+    "excludeListingTypes": ["seat"],
+    "strict": false
+  }
+}
