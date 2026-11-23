@@ -1,5 +1,7 @@
 # To-Let Aggregator
 
+> New here? Read the step-by-step guide in [HOW_TO_USE.md](HOW_TO_USE.md).
+
 Collects to-let posts from your Facebook groups, filters them by your criteria, and opens a report.
 It is read-only and runs only on your machine, in a real Chromium window that uses your own Facebook session.
 
