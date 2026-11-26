@@ -7,10 +7,10 @@ export const PROFILE_DIR = path.resolve('profile');
 export async function launchContext(): Promise<BrowserContext> {
   return chromium.launchPersistentContext(PROFILE_DIR, {
     headless: false,
-    viewport: { width: 1366, height: 900 },
+    viewport: null,
     locale: 'en-US',
     timezoneId: 'Asia/Dhaka',
-    args: ['--disable-blink-features=AutomationControlled'],
+    args: ['--disable-blink-features=AutomationControlled', '--start-maximized'],
     ignoreDefaultArgs: ['--enable-automation'],
   });
 }
