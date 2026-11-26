@@ -147,7 +147,7 @@ async function scrapeCmd(opts: ScrapeOpts): Promise<void> {
   console.log(`  Matched (run):  ${r.postsMatched}`);
   console.log(`  In report:      ${r.report.matched} matches, ${r.report.total - r.report.matched} filtered out (last ${r.lookbackDays} days)`);
   if (r.errors.length) console.log(`  Errors:         ${r.errors.length}`);
-  console.log(`  Report: ${r.report.htmlPath}\n  CSV:    ${r.report.csvPath}\n`);
+  console.log(`  Report: ${r.report.htmlPath}\n  CSV:    ${r.report.csvPath}\n  Text:   ${r.report.txtPath}\n`);
   if (opts.open) openFile(r.report.latestPath);
 }
 
@@ -155,7 +155,9 @@ function reportCmd(opts: { days?: number; all?: boolean; open: boolean }): void 
   const cfg = loadConfig();
   const repo = new Repository(openDb());
   const report = buildReport(repo, cfg, opts, new Date());
-  console.log(`${report.matched} matches, ${report.total - report.matched} filtered out.\nReport: ${report.htmlPath}\nCSV:    ${report.csvPath}`);
+  console.log(
+    `${report.matched} matches, ${report.total - report.matched} filtered out.\nReport: ${report.htmlPath}\nCSV:    ${report.csvPath}\nText:   ${report.txtPath}`,
+  );
   if (opts.open) openFile(report.latestPath);
 }
 

@@ -84,8 +84,8 @@ function card(item: ReportItem): string {
   <footer class="card-foot">
     ${
       r.permalink
-        ? `<a class="open" href="${esc(r.permalink)}" target="_blank" rel="noopener noreferrer">Open on Facebook ↗</a>`
-        : '<span class="unk">No permalink found</span>'
+        ? `<a class="open" href="${esc(r.permalink)}" target="_blank" rel="noopener noreferrer">Open post ↗</a>`
+        : '<span class="unk">No link found</span>'
     }
     ${item.alsoIn.length ? `<span class="also">Also posted in: ${esc(item.alsoIn.join(', '))}</span>` : ''}
   </footer>

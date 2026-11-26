@@ -39,7 +39,7 @@ export interface ScrapeSummary {
   errors: string[];
   lookbackDays: number;
   stopped: boolean;
-  report: { htmlPath: string; csvPath: string; latestPath: string; matched: number; total: number };
+  report: { htmlPath: string; csvPath: string; txtPath: string; latestPath: string; matched: number; total: number };
 }
 
 /** Waits `ms`, returning early if `shouldStop` turns true. */

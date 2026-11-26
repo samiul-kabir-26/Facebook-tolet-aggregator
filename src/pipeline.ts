@@ -10,6 +10,7 @@ import { contentHash } from './scraper/postId.js';
 import type { RawPost } from './types.js';
 import { renderCsv } from './report/csv.js';
 import { renderHtml, type ReportItem } from './report/html.js';
+import { renderText } from './report/text.js';
 
 const DAY = 86_400_000;
 
@@ -77,25 +78,35 @@ export function buildReport(repo: Repository, cfg: Config, opts: ReportOptions, 
 
   const groups: GroupRunInfo[] = run?.groups_json ? (JSON.parse(run.groups_json) as GroupRunInfo[]) : [];
   const errors: string[] = run?.errors ? (JSON.parse(run.errors) as string[]) : [];
-  const html = renderHtml(items, {
+  const meta = {
     generatedAt: now,
     run,
     windowLabel: opts.all ? 'all time' : `last ${days} day(s)`,
     groups,
     errors,
-  });
+  };
 
   const outDir = path.resolve('output');
   fs.mkdirSync(outDir, { recursive: true });
   const stamp = dhakaStamp(now);
   const htmlPath = path.join(outDir, `report-${stamp}.html`);
   const csvPath = path.join(outDir, `report-${stamp}.csv`);
-  fs.writeFileSync(htmlPath, html);
+  const txtPath = path.join(outDir, `report-${stamp}.txt`);
+  fs.writeFileSync(htmlPath, renderHtml(items, meta));
   fs.copyFileSync(htmlPath, path.join(outDir, 'latest.html'));
   fs.writeFileSync(csvPath, renderCsv(items));
   fs.copyFileSync(csvPath, path.join(outDir, 'latest.csv'));
+  fs.writeFileSync(txtPath, renderText(items, meta));
+  fs.copyFileSync(txtPath, path.join(outDir, 'latest.txt'));
   const matchedCount = items.filter((i) => i.matched).length;
-  return { htmlPath, csvPath, latestPath: path.join(outDir, 'latest.html'), matched: matchedCount, total: items.length };
+  return {
+    htmlPath,
+    csvPath,
+    txtPath,
+    latestPath: path.join(outDir, 'latest.html'),
+    matched: matchedCount,
+    total: items.length,
+  };
 }
 
 export function openFile(file: string): void {

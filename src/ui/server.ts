@@ -282,6 +282,8 @@ export function startUi(opts: { port: number; open: boolean }): void {
             return serveFile(res, path.join(OUTPUT_DIR, 'latest.html'), 'text/html; charset=utf-8');
           case 'GET /report/latest.csv':
             return serveFile(res, path.join(OUTPUT_DIR, 'latest.csv'), 'text/csv; charset=utf-8', 'tolet-matches.csv');
+          case 'GET /report/latest.txt':
+            return serveFile(res, path.join(OUTPUT_DIR, 'latest.txt'), 'text/plain; charset=utf-8', 'tolet-matches.txt');
           default:
             res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found');
         }
