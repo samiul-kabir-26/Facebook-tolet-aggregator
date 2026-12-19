@@ -26,7 +26,7 @@ header.top h1{font-size:1.35rem;margin:0}
 .chip.bad{background:var(--bad-soft);color:var(--bad)}
 .chip.busy{background:var(--accent-soft);color:var(--accent)}
 .dot{width:8px;height:8px;border-radius:50%;background:currentColor}
-ol.steps{list-style:none;padding:0;margin:0 0 18px;display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+ol.steps{list-style:none;padding:0;margin:0 0 18px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 ol.steps button{width:100%;font:inherit;font-size:.8rem;text-align:left;border:0;border-top:3px solid var(--line);background:none;color:var(--muted);padding:6px 2px 0;cursor:pointer}
 ol.steps button[aria-current="step"]{border-color:var(--accent);color:var(--fg);font-weight:600}
 ol.steps button.done{border-color:var(--good)}
@@ -48,9 +48,6 @@ fieldset{border:0;padding:0;margin:0 0 16px}
 .choice{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;background:var(--surface)}
 .choice:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
 .choice input{margin:0;accent-color:var(--accent)}
-.areas{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
-.area{align-items:flex-start}
-.area small{display:block;color:var(--muted);font-size:.78rem;line-height:1.3}
 .btn{font:inherit;font-weight:600;border-radius:8px;padding:10px 16px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 .btn.danger{color:var(--bad)}
@@ -121,90 +118,11 @@ a{color:var(--accent)}
     <button class="btn" id="addGroups" type="button">Add groups</button>
     <div id="groupMsg" class="hint" role="status"></div>
     <ul class="groups" id="groupList"></ul>
-    <div class="nav"><button class="btn" data-prev type="button">← Back</button><button class="btn primary" data-next type="button">Next: Areas →</button></div>
-  </section>
-
-  <!-- 3 AREAS -->
-  <section class="card step" data-step="3" aria-labelledby="h3" hidden>
-    <h2 id="h3">Where do you want to live?</h2>
-    <p class="lead">Tick the areas to include. Posts that only mention other places, like Mirpur or Uttara, are hidden. If you tick nothing, area is not used as a filter.</p>
-    <div class="actions"><button class="btn small" id="areasAll" type="button">Select all</button><button class="btn small" id="areasNone" type="button">Clear</button></div>
-    <div class="areas" id="areaList"></div>
-    <fieldset style="margin-top:18px">
-      <legend class="legend">Add another area</legend>
-      <div class="row">
-        <label class="field"><span class="hint">Name</span><input type="text" id="newAreaName" placeholder="e.g. Dhanmondi"></label>
-        <label class="field" style="flex:2 1 260px"><span class="hint">Spellings to look for, separated by commas (English and বাংলা)</span><input type="text" id="newAreaAliases" placeholder="dhanmondi, ধানমন্ডি"></label>
-        <button class="btn" id="addArea" type="button" style="flex:0 0 auto;margin-bottom:14px">Add</button>
-      </div>
-    </fieldset>
-    <div class="nav"><button class="btn" data-prev type="button">← Back</button><button class="btn primary" data-next type="button">Next: Requirements →</button></div>
-  </section>
-
-  <!-- 4 REQUIREMENTS -->
-  <section class="card step" data-step="4" aria-labelledby="h4" hidden>
-    <h2 id="h4">Your requirements</h2>
-    <p class="lead">Posts that clearly don't fit are hidden. Posts that leave something out are still shown, lower in the list.</p>
-
-    <fieldset>
-      <legend class="legend">Monthly rent (Taka)</legend>
-      <div class="row">
-        <label class="field"><span class="hint">Minimum</span><input type="number" id="budgetMin" min="0" step="500"></label>
-        <label class="field"><span class="hint">Maximum</span><input type="number" id="budgetMax" min="0" step="500"></label>
-      </div>
-      <label class="choice" style="display:inline-flex"><input type="checkbox" id="budgetAny"> No rent limit</label>
-    </fieldset>
-
-    <fieldset>
-      <legend class="legend">Number of rooms</legend>
-      <div class="row">
-        <label class="field"><span class="hint">At least</span><input type="number" id="roomsMin" min="1" max="9"></label>
-        <label class="field"><span class="hint">At most</span><input type="number" id="roomsMax" min="1" max="9"></label>
-      </div>
-      <label class="choice" style="display:inline-flex"><input type="checkbox" id="roomsAny"> Any number</label>
-    </fieldset>
-
-    <fieldset>
-      <legend class="legend">You are</legend>
-      <div class="choices">
-        <label class="choice"><input type="radio" name="tenant" value="bachelor"> Bachelor</label>
-        <label class="choice"><input type="radio" name="tenant" value="family"> Family</label>
-        <label class="choice"><input type="radio" name="tenant" value="any"> Don't filter</label>
-      </div>
-      <p class="hint">"Bachelor" hides <i>family only</i> and <i>no bachelor</i> posts.</p>
-    </fieldset>
-
-    <fieldset>
-      <legend class="legend">Hide posts meant only for</legend>
-      <div class="choices">
-        <label class="choice"><input type="radio" name="gender" value="none"> Show all</label>
-        <label class="choice"><input type="radio" name="gender" value="male"> Females (I'm male)</label>
-        <label class="choice"><input type="radio" name="gender" value="female"> Males (I'm female)</label>
-      </div>
-    </fieldset>
-
-    <div class="row">
-      <label class="field"><span>Attached bath / toilet</span>
-        <select id="featBath"><option value="required">Must have</option><option value="preferred">Nice to have</option><option value="ignore">Don't care</option></select>
-      </label>
-      <label class="field"><span>Balcony</span>
-        <select id="featBalcony"><option value="required">Must have</option><option value="preferred">Nice to have</option><option value="ignore">Don't care</option></select>
-      </label>
-    </div>
-    <p class="hint" style="margin-top:-6px">"Must have" hides posts that say otherwise (e.g. <i>common bath</i> / কমন বাথ).</p>
-
-    <fieldset>
-      <legend class="legend">More options</legend>
-      <div class="choices">
-        <label class="choice"><input type="checkbox" id="hideSeats"> Hide mess-seat posts (সিট)</label>
-        <label class="choice"><input type="checkbox" id="strict"> Only show posts that state everything above</label>
-      </div>
-    </fieldset>
     <div class="nav"><button class="btn" data-prev type="button">← Back</button><button class="btn primary" data-next type="button">Next: Review →</button></div>
   </section>
 
-  <!-- 5 REVIEW -->
-  <section class="card step" data-step="5" aria-labelledby="h5" hidden>
+  <!-- 3 REVIEW -->
+  <section class="card step" data-step="3" aria-labelledby="h5" hidden>
     <h2 id="h5">Review &amp; search</h2>
     <p class="lead">Check your choices, then start. A browser window opens and scrolls each group slowly. Don't click inside it.</p>
     <dl class="review" id="review"></dl>
@@ -216,14 +134,14 @@ a{color:var(--accent)}
     <div class="nav">
       <button class="btn" data-prev type="button">← Back</button>
       <span style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn" id="refilterBtn" type="button" title="Apply your requirements to posts already collected, without opening Facebook">Re-filter saved posts only</button>
+        <button class="btn" id="refilterBtn" type="button" title="Re-filter posts already collected, without opening Facebook">Re-filter saved posts only</button>
         <button class="btn primary" id="startBtn" type="button">Start search</button>
       </span>
     </div>
   </section>
 
-  <!-- 6 RESULTS -->
-  <section class="card step" data-step="6" aria-labelledby="h6" hidden>
+  <!-- 4 RESULTS -->
+  <section class="card step" data-step="4" aria-labelledby="h6" hidden>
     <h2 id="h6">Results</h2>
     <div id="running" hidden>
       <p id="runStatus" class="lead" role="status">Starting…</p>
@@ -237,7 +155,7 @@ a{color:var(--accent)}
         <a class="btn" href="/report/latest.html" target="_blank" rel="noopener">Open in new tab ↗</a>
         <a class="btn" href="/report/latest.csv">Download CSV</a>
         <a class="btn" href="/report/latest.txt">Download Text</a>
-        <button class="btn" id="newSearch" type="button">Change requirements</button>
+        <button class="btn" id="newSearch" type="button">New search</button>
       </div>
       <iframe class="report" id="reportFrame" title="Matching listings"></iframe>
     </div>
@@ -247,7 +165,7 @@ a{color:var(--accent)}
 <script>
 (() => {
   'use strict';
-  const STEPS = ['Login', 'Groups', 'Areas', 'Requirements', 'Review', 'Results'];
+  const STEPS = ['Login', 'Groups', 'Review', 'Results'];
   const $ = (id) => document.getElementById(id);
   const el = (tag, props = {}, ...kids) => {
     const n = document.createElement(tag);
@@ -265,7 +183,6 @@ a{color:var(--accent)}
   let cfg = null;             // working copy of config.json
   let current = 1;
   let maxVisited = 1;
-  let allAreas = {};          // name -> aliases (presets + custom)
 
   // ---------------------------------------------------------------- API
   async function api(method, url, body) {
@@ -289,7 +206,7 @@ a{color:var(--accent)}
         type: 'button',
         'aria-current': n === current ? 'step' : null,
         class: n < current ? 'done' : '',
-        disabled: n > maxVisited && !(n === 6 && state && state.reportExists),
+        disabled: n > maxVisited && !(n === 4 && state && state.reportExists),
         onclick: () => go(n),
       }, el('span', { class: 'n', text: 'Step ' + n }), el('span', { class: 'label', text: label }));
       return el('li', {}, b);
@@ -302,8 +219,8 @@ a{color:var(--accent)}
     maxVisited = Math.max(maxVisited, n);
     document.querySelectorAll('.step').forEach((s) => { s.hidden = Number(s.dataset.step) !== n; });
     renderStepper();
-    if (n === 5) renderReview();
-    if (n === 6) showResultsIfIdle();
+    if (n === 3) renderReview();
+    if (n === 4) showResultsIfIdle();
     const h = document.querySelector(`.step[data-step="${n}"] h2`);
     if (h) { h.setAttribute('tabindex', '-1'); h.focus(); }
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -338,9 +255,7 @@ a{color:var(--accent)}
       if (!cfg.groups.length) { stepError(2, 'Add at least one group to continue.'); return false; }
       return persist({ groups: cfg.groups }, 2);
     }
-    if (step === 3) return persist({ criteria: { areas: collectAreas() } }, 3);
-    if (step === 4) return persist({ criteria: collectRequirements() }, 4);
-    if (step === 5) return persist(collectRunSettings(), 5);
+    if (step === 3) return persist(collectRunSettings(), 3);
     return true;
   }
 
@@ -408,92 +323,7 @@ a{color:var(--accent)}
     renderGroups();
   });
 
-  // ---------------------------------------------------------------- Step 3: areas
-  function renderAreas() {
-    const selected = new Set(Object.keys(cfg.criteria.areas || {}));
-    $('areaList').replaceChildren(...Object.entries(allAreas).map(([name, aliases]) =>
-      el('label', { class: 'choice area' },
-        el('input', { type: 'checkbox', value: name, checked: selected.has(name) }),
-        el('span', {}, document.createTextNode(name), el('small', { text: aliases.join(', ') })),
-      )));
-  }
-  function collectAreas() {
-    const out = {};
-    $('areaList').querySelectorAll('input:checked').forEach((c) => { out[c.value] = allAreas[c.value]; });
-    return out;
-  }
-  $('areasAll').addEventListener('click', () => $('areaList').querySelectorAll('input').forEach((c) => { c.checked = true; }));
-  $('areasNone').addEventListener('click', () => $('areaList').querySelectorAll('input').forEach((c) => { c.checked = false; }));
-  $('addArea').addEventListener('click', () => {
-    const name = $('newAreaName').value.trim();
-    const aliases = $('newAreaAliases').value.split(',').map((s) => s.trim()).filter(Boolean);
-    if (!name) { stepError(3, 'Give the area a name.'); return; }
-    if (!aliases.length) aliases.push(name.toLowerCase());
-    const selected = collectAreas();
-    allAreas[name] = aliases;
-    selected[name] = aliases;
-    cfg.criteria.areas = selected;
-    renderAreas();
-    $('newAreaName').value = ''; $('newAreaAliases').value = '';
-    stepError(3, null);
-  });
-
-  // ---------------------------------------------------------------- Step 4: requirements
-  function featureMode(name) {
-    const f = cfg.criteria.features || { required: [], preferred: [] };
-    return (f.required || []).includes(name) ? 'required' : (f.preferred || []).includes(name) ? 'preferred' : 'ignore';
-  }
-  function radio(name, value) { const r = document.querySelector(`input[name="${name}"][value="${value}"]`); if (r) r.checked = true; }
-  function radioValue(name) { const r = document.querySelector(`input[name="${name}"]:checked`); return r ? r.value : null; }
-
-  function syncDisabled() {
-    $('budgetMin').disabled = $('budgetMax').disabled = $('budgetAny').checked;
-    $('roomsMin').disabled = $('roomsMax').disabled = $('roomsAny').checked;
-  }
-  $('budgetAny').addEventListener('change', syncDisabled);
-  $('roomsAny').addEventListener('change', syncDisabled);
-
-  function renderRequirements() {
-    const c = cfg.criteria;
-    $('budgetAny').checked = !c.budget;
-    $('budgetMin').value = c.budget ? c.budget.min : 3000;
-    $('budgetMax').value = c.budget ? c.budget.max : 12000;
-    $('roomsAny').checked = !c.bedrooms;
-    $('roomsMin').value = c.bedrooms ? c.bedrooms.min : 1;
-    $('roomsMax').value = c.bedrooms ? c.bedrooms.max : 1;
-    const t = c.tenantType || [];
-    radio('tenant', t.length === 1 ? t[0] : 'any');
-    radio('gender', c.gender || 'none');
-    $('featBath').value = featureMode('attachedBath');
-    $('featBalcony').value = featureMode('balcony');
-    $('hideSeats').checked = (c.excludeListingTypes || []).includes('seat');
-    $('strict').checked = !!c.strict;
-    syncDisabled();
-  }
-
-  function collectRequirements() {
-    const num = (id) => Number($(id).value);
-    const features = { required: [], preferred: [] };
-    for (const [name, id] of [['attachedBath', 'featBath'], ['balcony', 'featBalcony']]) {
-      const m = $(id).value;
-      if (m !== 'ignore') features[m].push(name);
-    }
-    const tenant = radioValue('tenant');
-    const gender = radioValue('gender');
-    const ex = (cfg.criteria.excludeListingTypes || []).filter((t) => t !== 'seat');
-    if ($('hideSeats').checked) ex.push('seat');
-    return {
-      budget: $('budgetAny').checked ? null : { min: num('budgetMin'), max: num('budgetMax') },
-      bedrooms: $('roomsAny').checked ? null : { min: num('roomsMin'), max: num('roomsMax') },
-      tenantType: tenant === 'any' ? null : [tenant],
-      gender: gender === 'none' ? null : gender,
-      features,
-      excludeListingTypes: ex,
-      strict: $('strict').checked,
-    };
-  }
-
-  // ---------------------------------------------------------------- Step 5: review
+  // ---------------------------------------------------------------- Step 3: review
   function collectRunSettings() {
     return {
       lookbackDays: Number($('lookbackDays').value) || 7,
@@ -502,19 +332,9 @@ a{color:var(--accent)}
   }
 
   function renderReview() {
-    const c = cfg.criteria;
-    const mode = { required: 'must have', preferred: 'nice to have', ignore: "don't care" };
-    const areas = Object.keys(c.areas || {});
     const rows = [
       ['Groups', cfg.groups.map((g) => g.name).join(', ') || '—'],
-      ['Areas', areas.length ? areas.join(', ') : 'any area'],
-      ['Rent', c.budget ? `৳${c.budget.min.toLocaleString()} – ৳${c.budget.max.toLocaleString()}` : 'no limit'],
-      ['Rooms', c.bedrooms ? (c.bedrooms.min === c.bedrooms.max ? String(c.bedrooms.min) : `${c.bedrooms.min}–${c.bedrooms.max}`) : 'any'],
-      ['Tenant', (c.tenantType && c.tenantType.length) ? c.tenantType.join(', ') : 'any'],
-      ['Attached bath', mode[featureMode('attachedBath')]],
-      ['Balcony', mode[featureMode('balcony')]],
-      ['Mess seats', (c.excludeListingTypes || []).includes('seat') ? 'hidden' : 'shown'],
-      ['Strict', c.strict ? 'yes, only posts that state everything' : 'no, incomplete posts ranked lower'],
+      ['Showing', 'Bachelor to-let posts (no rent or room limits)'],
     ];
     $('review').replaceChildren(...rows.flatMap(([k, v]) => [el('dt', { text: k }), el('dd', { text: v })]));
     $('lookbackDays').value = cfg.lookbackDays || 7;
@@ -522,10 +342,10 @@ a{color:var(--accent)}
   }
 
   async function startSearch(force) {
-    if (!(await saveStep(5))) return;
+    if (!(await saveStep(3))) return;
     // Show the progress view first so a fast failure event can't be hidden by it.
-    maxVisited = 6;
-    await go(6);
+    maxVisited = 4;
+    await go(4);
     showRunning([]);
     try {
       await api('POST', '/api/scrape', { force: !!force });
@@ -535,17 +355,17 @@ a{color:var(--accent)}
   }
   $('startBtn').addEventListener('click', () => startSearch(false));
   $('refilterBtn').addEventListener('click', async () => {
-    if (!(await saveStep(5))) return;
+    if (!(await saveStep(3))) return;
     try {
       const r = await api('POST', '/api/refilter', {});
       state.reportExists = true;
-      maxVisited = 6;
-      await go(6);
+      maxVisited = 4;
+      await go(4);
       showOutcome(r);
-    } catch (e) { stepError(5, e.message); }
+    } catch (e) { stepError(3, e.message); }
   });
 
-  // ---------------------------------------------------------------- Step 6: progress & results
+  // ---------------------------------------------------------------- Step 4: progress & results
   let total = 0, doneGroups = 0;
 
   function logLine(level, text) {
@@ -631,7 +451,7 @@ a{color:var(--accent)}
     $('stopBtn').textContent = 'Stopping after the current step…';
     try { await api('POST', '/api/stop', {}); } catch { /* ignore */ }
   });
-  $('newSearch').addEventListener('click', () => go(4));
+  $('newSearch').addEventListener('click', () => go(2));
 
   // ---------------------------------------------------------------- Live events
   function connectEvents() {
@@ -648,7 +468,7 @@ a{color:var(--accent)}
     });
     es.addEventListener('outcome', (m) => {
       state.lastOutcome = JSON.parse(m.data);
-      if (current !== 6) { maxVisited = 6; go(6); }
+      if (current !== 4) { maxVisited = 4; go(4); }
       showOutcome(state.lastOutcome);
     });
     es.addEventListener('session', (m) => {
@@ -665,15 +485,14 @@ a{color:var(--accent)}
     cfg = state.config;
     cfg.groups = (cfg.groups || []).filter((g) => !/\/groups\/1234567890$/.test(g.url));
     cfg.criteria = cfg.criteria || {};
-    allAreas = Object.assign({}, state.presetAreas, cfg.criteria.areas || {});
     $('credsHint').replaceChildren(state.hasEnvCreds
       ? el('p', { text: 'Your email and password from the .env file will be typed into Facebook for you. You only approve 2FA.' })
       : el('p', { text: 'You will type your login into Facebook yourself. Optional: put FB_EMAIL and FB_PASSWORD in a .env file to have it filled in.' }));
-    renderGroups(); renderAreas(); renderRequirements();
-    if (cfg.groups.length) maxVisited = 5;
+    renderGroups();
+    if (cfg.groups.length) maxVisited = 3;
     connectEvents();
     if (state.job && state.job.kind === 'scrape') {
-      maxVisited = 6; await go(6); showRunning(state.job.progress);
+      maxVisited = 4; await go(4); showRunning(state.job.progress);
     } else {
       renderStepper();
       if (state.job && state.job.kind === 'login') { setSessionChip('busy'); $('loginWaiting').hidden = false; $('loginBtn').disabled = true; }

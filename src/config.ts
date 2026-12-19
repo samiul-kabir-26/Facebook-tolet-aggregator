@@ -50,9 +50,11 @@ const criteriaSchema = z.object({
   includeKeywords: z.array(z.string().min(1)).min(1),
   excludeKeywords: z.array(z.string().min(1)).default([]),
   areas: z.record(z.string(), z.array(z.string().min(1)).min(1)).default({}),
+  // Rent and room count are intentionally unconstrained by default (no UI to set them).
   budget: range.optional(),
   bedrooms: range.optional(),
-  tenantType: z.array(z.enum(TENANT_TYPES)).optional(),
+  // Default filter: bachelor to-let posts.
+  tenantType: z.array(z.enum(TENANT_TYPES)).default(['bachelor']),
   gender: z.enum(GENDERS).nullable().optional(),
   features: z
     .object({

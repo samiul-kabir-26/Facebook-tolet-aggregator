@@ -21,12 +21,11 @@ export function evaluate(ex: Extracted, post: ScoreInput, c: Criteria, now: Date
   if (ex.isSeeker) return drop('Someone looking for a place (not an offer)');
   if (ex.includeHits === 0) return drop("Doesn't look like a to-let post");
 
-  const areasConfigured = Object.keys(c.areas).length > 0;
   const tenantConfigured = Boolean(c.tenantType?.length);
 
   // 3. Strict mode: unknown value for any configured criterion → drop.
+  // (Areas are never used to filter — they only influence the score.)
   if (c.strict) {
-    if (areasConfigured && ex.areas.length === 0) return drop('Area not mentioned (strict mode)');
     if (c.budget && ex.price === null) return drop('Rent not mentioned (strict mode)');
     if (c.bedrooms && ex.bedrooms === null) return drop('Number of rooms not mentioned (strict mode)');
     if (tenantConfigured && ex.tenantTypes.length === 0) return drop('Bachelor/family not mentioned (strict mode)');
@@ -36,9 +35,6 @@ export function evaluate(ex: Extracted, post: ScoreInput, c: Criteria, now: Date
   }
 
   // 4. Known value outside the configured range/set → drop.
-  if (areasConfigured && ex.areas.length === 0 && ex.otherAreas.length > 0) {
-    return drop(`Area not in your list: ${ex.otherAreas.join(', ')}`);
-  }
   if (c.budget && ex.price !== null && (ex.price < c.budget.min || ex.price > c.budget.max)) {
     return drop(`Rent ${taka(ex.price)} is outside your budget (${taka(c.budget.min)}–${taka(c.budget.max)})`);
   }
