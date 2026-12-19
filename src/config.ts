@@ -64,6 +64,28 @@ const criteriaSchema = z.object({
     .default({ required: [], preferred: [] }),
   excludeListingTypes: z.array(z.enum(LISTING_TYPES)).default([]),
   strict: z.boolean().default(false),
+  // A post that names only known areas outside the configured list (e.g. only
+  // Mirpur/Uttara when searching Farmgate) is dropped, not just scored down.
+  dropOtherAreas: z.boolean().default(true),
+  // Minimum score for a post to enter the notification outbox (Discord list).
+  notifyMinScore: z.number().int().default(15),
+});
+
+const nightlySchema = z.object({
+  // Local run time (Asia/Dhaka), "HH:MM". 22:00 or 00:00 — Samiul to confirm;
+  // the systemd timer / scheduler reads this, the value itself runs nothing.
+  time: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'must be HH:MM')
+    .default('22:00'),
+  // Window overlap behind the last completed run, so boundary posts are
+  // re-seen and deduped instead of missed.
+  overlapHours: z.number().min(0).max(48).default(2),
+  // Random start delay in cron mode, so runs are not at a predictable second.
+  jitterMinutes: z.number().int().min(0).max(60).default(10),
+  // Hard caps for the unattended 24h run (much shallower than attended).
+  maxPostsPerGroup: z.number().int().positive().default(50),
+  maxScrollsPerGroup: z.number().int().positive().default(30),
 });
 
 export const configSchema = z.object({
@@ -77,6 +99,13 @@ export const configSchema = z.object({
     staleStopThreshold: 3,
   }),
   criteria: criteriaSchema,
+  nightly: nightlySchema.default({
+    time: '22:00',
+    overlapHours: 2,
+    jitterMinutes: 10,
+    maxPostsPerGroup: 50,
+    maxScrollsPerGroup: 30,
+  }),
 });
 
 export type Config = z.infer<typeof configSchema>;

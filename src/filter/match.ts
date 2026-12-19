@@ -23,8 +23,14 @@ export function evaluate(ex: Extracted, post: ScoreInput, c: Criteria, now: Date
 
   const tenantConfigured = Boolean(c.tenantType?.length);
 
-  // 3. Strict mode: unknown value for any configured criterion → drop.
-  // (Areas are never used to filter — they only influence the score.)
+  // 3. Area hard filter: the post names only known areas outside the
+  // configured list (e.g. only Mirpur while searching Farmgate) → drop.
+  // No area mentioned at all still passes (unknown, scored down).
+  if (c.dropOtherAreas && Object.keys(c.areas).length > 0 && ex.areas.length === 0 && ex.otherAreas.length > 0) {
+    return drop(`In ${ex.otherAreas.join(' / ')}, outside your areas`);
+  }
+
+  // 4. Strict mode: unknown value for any configured criterion → drop.
   if (c.strict) {
     if (c.budget && ex.price === null) return drop('Rent not mentioned (strict mode)');
     if (c.bedrooms && ex.bedrooms === null) return drop('Number of rooms not mentioned (strict mode)');
@@ -34,7 +40,7 @@ export function evaluate(ex: Extracted, post: ScoreInput, c: Criteria, now: Date
     }
   }
 
-  // 4. Known value outside the configured range/set → drop.
+  // 5. Known value outside the configured range/set → drop.
   if (c.budget && ex.price !== null && (ex.price < c.budget.min || ex.price > c.budget.max)) {
     return drop(`Rent ${taka(ex.price)} is outside your budget (${taka(c.budget.min)}–${taka(c.budget.max)})`);
   }
@@ -58,6 +64,6 @@ export function evaluate(ex: Extracted, post: ScoreInput, c: Criteria, now: Date
     return drop(ex.listingTypes.includes('seat') ? 'Mess seat only' : `Listing type: ${ex.listingTypes.join(', ')}`);
   }
 
-  // 5. Score.
+  // 6. Score.
   return { matched: true, score: computeScore(ex, post, c, now), dropReason: null };
 }

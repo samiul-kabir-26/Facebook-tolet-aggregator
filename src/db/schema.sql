@@ -7,7 +7,8 @@ CREATE TABLE IF NOT EXISTS runs (
   posts_matched INTEGER NOT NULL DEFAULT 0,
   lookback_days INTEGER,
   groups_json   TEXT,
-  errors        TEXT
+  errors        TEXT,
+  status        TEXT
 );
 
 CREATE TABLE IF NOT EXISTS posts (
@@ -36,7 +37,12 @@ CREATE TABLE IF NOT EXISTS posts (
   score         INTEGER NOT NULL DEFAULT 0,
   drop_reason   TEXT,
   first_seen_run INTEGER NOT NULL REFERENCES runs(id),
-  last_seen_run  INTEGER NOT NULL REFERENCES runs(id)
+  last_seen_run  INTEGER NOT NULL REFERENCES runs(id),
+  user_state     TEXT,
+  state_at       INTEGER,
+  notified_at    INTEGER,
+  discord_message_id TEXT,
+  id_source      TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_posts_posted_at ON posts(posted_at);

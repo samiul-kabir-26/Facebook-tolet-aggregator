@@ -213,6 +213,11 @@ npm run scrape -- --group <group link>     # just one group
 npm run scrape -- --max-posts 30           # quick test run
 npm run scrape -- --no-open                # don't open the report automatically
 npm run scrape -- --force                  # run again within 30 minutes (use sparingly)
+npm run scrape -- --cron --no-open         # unattended nightly mode: never logs in by
+                                           # password, fails fast if the session expired,
+                                           # tighter caps, window extends to last good run
+npm run outbox                    # matched posts pending notification (Discord list)
+npm run state -- <postId> dismissed   # checked|contacted|dismissed|watchlist|clear
 ```
 
 **First time?** Try a small test first:

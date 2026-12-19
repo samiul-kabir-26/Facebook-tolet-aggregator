@@ -5,3 +5,5 @@ output/
 config.json
 .env
 cookies*.json
+
+auth.json

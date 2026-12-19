@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -24,6 +25,38 @@ interface Job {
   startedAt: number;
   stopRequested: boolean;
   progress: unknown[];
+}
+
+
+// --- Per-project password auth (added for VPS deployment, 2026-12-19) ---
+const AUTH_FILE = path.resolve('auth.json');
+interface AuthData { salt: string; hash: string; secret: string }
+function loadAuth(): AuthData | null {
+  try { return JSON.parse(fs.readFileSync(AUTH_FILE, 'utf8')) as AuthData; } catch { return null; }
+}
+function hashPassword(password: string, salt: string): string {
+  return crypto.scryptSync(password, salt, 64).toString('hex');
+}
+function sessionCookie(secret: string): string {
+  const exp = Date.now() + 7 * 24 * 3600_000;
+  const sig = crypto.createHmac('sha256', secret).update(String(exp)).digest('hex');
+  return `${exp}.${sig}`;
+}
+function isAuthed(req: http.IncomingMessage): boolean {
+  const auth = loadAuth(); if (!auth) return false;
+  const cookie = (req.headers.cookie ?? '').split(';').map((c) => c.trim()).find((c) => c.startsWith('tolet_session='));
+  if (!cookie) return false;
+  const [exp, sig] = cookie.slice('tolet_session='.length).split('.');
+  if (!exp || !sig || Number(exp) < Date.now()) return false;
+  const expected = crypto.createHmac('sha256', auth.secret).update(exp).digest('hex');
+  const a = Buffer.from(sig); const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+const loginAttempts = new Map<string, { count: number; until: number }>();
+function loginPage(setup: boolean): string {
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>To-Let Aggregator — ${setup ? 'Set password' : 'Login'}</title><style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#111;color:#eee}form{background:#1c1c1c;padding:2rem;border-radius:12px;width:min(92vw,340px)}input,button{width:100%;padding:.7rem;margin:.4rem 0;border-radius:8px;border:1px solid #444;background:#222;color:#eee;box-sizing:border-box}button{background:#2563eb;border:0;cursor:pointer}#err{color:#f87171;min-height:1.2em}</style></head><body><form id="f"><h2>To-Let Aggregator</h2><p>${setup ? 'First run: set your password for this project.' : 'Enter your password.'}</p>${setup ? '<input id="token" placeholder="Setup token" autocomplete="off">' : ''}<input id="pw" type="password" placeholder="Password" autocomplete="${setup ? 'new-password' : 'current-password'}"><div id="err"></div><button>${setup ? 'Set password' : 'Login'}</button></form><script>
+document.getElementById('f').onsubmit=async(e)=>{e.preventDefault();const body={password:document.getElementById('pw').value${setup ? ",token:document.getElementById('token').value" : ''}};const r=await fetch('${setup ? '/api/auth/setup' : '/api/auth/login'}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(r.ok)location.href='/';else document.getElementById('err').textContent=(await r.json().catch(()=>({}))).error||'Failed';};
+</script></body></html>`;
 }
 
 const LOGIN_TIMEOUT_MS = 5 * 60_000;
@@ -213,8 +246,9 @@ function serveFile(res: http.ServerResponse, file: string, type: string, downloa
 // ---------------------------------------------------------------------------
 
 export function startUi(opts: { port: number; open: boolean }): void {
-  const allowedHosts = new Set([`127.0.0.1:${opts.port}`, `localhost:${opts.port}`]);
-  const allowedOrigins = new Set([...allowedHosts].map((h) => `http://${h}`));
+  const publicHosts = (process.env.APP_PUBLIC_HOST ?? '').split(',').map((h) => h.trim()).filter(Boolean);
+  const allowedHosts = new Set([`127.0.0.1:${opts.port}`, `localhost:${opts.port}`, ...publicHosts]);
+  const allowedOrigins = new Set([...allowedHosts].flatMap((h) => [`http://${h}`, `https://${h}`]));
 
   logBus.on('log', (rec: { level: number; msg?: string; time: number; group?: string; err?: unknown }) => {
     broadcast('log', {
@@ -242,6 +276,52 @@ export function startUi(opts: { port: number; open: boolean }): void {
       }
       try {
         const route = `${req.method} ${url.pathname}`;
+        if (route === 'GET /health') return send(res, 200, { ok: true });
+        if (route === 'GET /login') {
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+          return res.end(loginPage(!loadAuth()));
+        }
+        if (route === 'POST /api/auth/setup') {
+          if (loadAuth()) return send(res, 409, { error: 'Password already set' });
+          const body = await readJson(req);
+          const expected = process.env.APP_SETUP_TOKEN ?? '';
+          if (!expected || body.token !== expected) return send(res, 403, { error: 'Wrong setup token' });
+          const password = String(body.password ?? '');
+          if (password.length < 8) return send(res, 400, { error: 'Password must be at least 8 characters' });
+          const salt = crypto.randomBytes(16).toString('hex');
+          const data: AuthData = { salt, hash: hashPassword(password, salt), secret: crypto.randomBytes(32).toString('hex') };
+          fs.writeFileSync(AUTH_FILE, JSON.stringify(data), { mode: 0o600 });
+          res.setHeader('Set-Cookie', `tolet_session=${sessionCookie(data.secret)}; HttpOnly; Path=/; Max-Age=${7 * 24 * 3600}; SameSite=Lax${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`);
+          return send(res, 200, { ok: true });
+        }
+        if (route === 'POST /api/auth/login') {
+          const auth = loadAuth();
+          if (!auth) return send(res, 409, { error: 'Password not set yet' });
+          const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? '');
+          const att = loginAttempts.get(ip);
+          if (att && att.until > Date.now()) return send(res, 429, { error: 'Too many attempts, wait 15 minutes' });
+          const body = await readJson(req);
+          const ok = crypto.timingSafeEqual(Buffer.from(hashPassword(String(body.password ?? ''), auth.salt)), Buffer.from(auth.hash));
+          if (!ok) {
+            const count = (att?.count ?? 0) + 1;
+            loginAttempts.set(ip, { count, until: count >= 5 ? Date.now() + 15 * 60_000 : 0 });
+            return send(res, 401, { error: 'Wrong password' });
+          }
+          loginAttempts.delete(ip);
+          res.setHeader('Set-Cookie', `tolet_session=${sessionCookie(auth.secret)}; HttpOnly; Path=/; Max-Age=${7 * 24 * 3600}; SameSite=Lax${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`);
+          return send(res, 200, { ok: true });
+        }
+        if (route === 'POST /api/auth/logout') {
+          res.setHeader('Set-Cookie', 'tolet_session=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax');
+          return send(res, 200, { ok: true });
+        }
+        if (!isAuthed(req)) {
+          if (req.method === 'GET' && !url.pathname.startsWith('/api/')) {
+            res.writeHead(302, { Location: '/login' });
+            return res.end();
+          }
+          return send(res, 401, { error: 'Login required' });
+        }
         switch (route) {
           case 'GET /':
             res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });

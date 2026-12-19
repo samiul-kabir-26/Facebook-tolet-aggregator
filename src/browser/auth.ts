@@ -108,14 +108,44 @@ export async function ensureLoggedIn(page: Page, creds: Credentials | null, log:
   log.info('Signed in.');
 }
 
+export async function uiLanguage(page: Page): Promise<string> {
+  return page.evaluate(() => document.documentElement.lang || '').catch(() => '');
+}
+
 export async function warnIfNotEnglish(page: Page, log: Logger): Promise<void> {
-  const lang = await page.evaluate(() => document.documentElement.lang || '').catch(() => '');
+  const lang = await uiLanguage(page);
   if (lang && !lang.toLowerCase().startsWith('en')) {
     log.warn(
       { lang },
       'Facebook UI language is not English. Timestamps will not parse. Switch to English (US) in Facebook settings → Language.',
     );
   }
+}
+
+/**
+ * Cron-mode session preflight. NEVER types credentials: automated password
+ * login from a datacenter IP is the fastest way to checkpoint the account.
+ * Fails fast with an actionable message so the nightly run alerts instead
+ * of hanging on a 2FA prompt nobody is watching.
+ */
+export async function preflightCronSession(page: Page, log: Logger): Promise<void> {
+  if (!(await hasSessionCookie(page.context()))) {
+    throw new NotLoggedInError(
+      'No saved Facebook session for the nightly run. Re-import cookies (npm run import-cookies) or run "npm run login".',
+    );
+  }
+  if (!(await isLoggedIn(page))) {
+    throw new NotLoggedInError(
+      'Saved Facebook session is expired/rejected. Re-import fresh cookies; the nightly run will not log in by password.',
+    );
+  }
+  const lang = await uiLanguage(page);
+  if (lang && !lang.toLowerCase().startsWith('en')) {
+    throw new NotLoggedInError(
+      `Facebook UI language is "${lang}", not English; timestamps would not parse. Switch to English (US) and re-import cookies.`,
+    );
+  }
+  log.info('Cron session preflight ok.');
 }
 
 interface ExportedCookie {

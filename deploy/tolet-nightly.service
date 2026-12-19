@@ -1,0 +1,11 @@
+[Unit]
+Description=To-let aggregator nightly scrape (cron mode, no auto-login)
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/tolet-aggregator
+EnvironmentFile=/opt/tolet-aggregator/.env.deploy
+# xvfb: the browser profile runs headed; cron mode only reuses the saved
+# session and fails fast if it is expired. It never types a password.
+ExecStart=/usr/bin/xvfb-run -a /usr/bin/npm run scrape -- --cron --no-open

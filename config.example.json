@@ -196,6 +196,15 @@
     "excludeListingTypes": [
       "seat"
     ],
-    "strict": false
+    "strict": false,
+    "dropOtherAreas": true,
+    "notifyMinScore": 15
+  },
+  "nightly": {
+    "time": "22:00",
+    "overlapHours": 2,
+    "jitterMinutes": 10,
+    "maxPostsPerGroup": 50,
+    "maxScrollsPerGroup": 30
   }
 }

@@ -13,7 +13,7 @@ import {
 import { getPage, launchContext } from './browser/context.js';
 import { ConfigError, loadConfig, loadCredentials, normalizeGroupUrl, readRawConfig, writeRawConfig } from './config.js';
 import { openDb } from './db/client.js';
-import { Repository } from './db/repository.js';
+import { Repository, USER_STATES, type UserState } from './db/repository.js';
 import { logger } from './logger.js';
 import { buildReport, openFile } from './pipeline.js';
 import { runScrape } from './scrape.js';
@@ -137,18 +137,49 @@ interface ScrapeOpts {
   open: boolean;
   maxPosts?: number;
   force?: boolean;
+  cron?: boolean;
 }
 
 async function scrapeCmd(opts: ScrapeOpts): Promise<void> {
-  const r = await runScrape(opts);
+  const r = await runScrape({ ...opts, mode: opts.cron ? 'cron' : 'attended' });
   console.log('\n──────── Run summary ────────');
   for (const g of r.groups) console.log(`  ${g.name}: ${g.error ? `FAILED (${g.error})` : `${g.collected} posts`}`);
+  console.log(`  Status:         ${r.status}`);
   console.log(`  New posts:      ${r.postsNew}`);
+  console.log(`  Notify pending: ${r.pendingNotifications}`);
   console.log(`  Matched (run):  ${r.postsMatched}`);
   console.log(`  In report:      ${r.report.matched} matches, ${r.report.total - r.report.matched} filtered out (last ${r.lookbackDays} days)`);
   if (r.errors.length) console.log(`  Errors:         ${r.errors.length}`);
   console.log(`  Report: ${r.report.htmlPath}\n  CSV:    ${r.report.csvPath}\n  Text:   ${r.report.txtPath}\n`);
   if (opts.open) openFile(r.report.latestPath);
+}
+
+/** Notification outbox preview — what the Discord bot will send. Read-only. */
+function outboxCmd(opts: { json?: boolean }): void {
+  const cfg = loadConfig();
+  const repo = new Repository(openDb());
+  const pending = repo.pendingNotifications(cfg.criteria.notifyMinScore);
+  if (opts.json) {
+    console.log(JSON.stringify(pending, null, 2));
+    return;
+  }
+  console.log(`${pending.length} post(s) pending notification (score >= ${cfg.criteria.notifyMinScore}):`);
+  for (const p of pending) {
+    console.log(
+      `- [${p.score}] ${p.areas ?? 'area?'} ${p.price ? `৳${p.price}` : ''} ${p.date_unknown ? '(date unknown) ' : ''}${p.permalink ?? p.id}`,
+    );
+  }
+}
+
+function stateCmd(id: string, state: string): void {
+  if (state !== 'clear' && !USER_STATES.includes(state as UserState)) {
+    throw new ConfigError(`State must be one of: ${USER_STATES.join(', ')}, clear`);
+  }
+  const repo = new Repository(openDb());
+  const post = repo.getPost(id);
+  if (!post) throw new ConfigError(`No post with id ${id}`);
+  const changed = repo.setUserState(post, state === 'clear' ? null : (state as UserState));
+  console.log(`State "${state}" saved for ${changed} row(s) (post + cross-group copies).`);
 }
 
 function reportCmd(opts: { days?: number; all?: boolean; open: boolean }): void {
@@ -216,7 +247,19 @@ program
   .option('--max-posts <n>', 'per-group post cap', positiveInt)
   .option('--no-open', 'do not open the report when done')
   .option('--force', 'ignore the 30-minute gap between runs')
+  .option('--cron', 'unattended nightly mode: no auto-login, fail fast, tighter caps, jitter')
   .action(action(scrapeCmd));
+
+program
+  .command('outbox')
+  .description('List matched posts pending notification (Discord outbox preview)')
+  .option('--json', 'print full rows as JSON')
+  .action(action(outboxCmd));
+
+program
+  .command('state <postId> <state>')
+  .description(`Save a classification: ${USER_STATES.join(' | ')} | clear`)
+  .action(action(stateCmd));
 
 program
   .command('ui')

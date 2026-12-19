@@ -15,7 +15,9 @@
     "report": "tsx src/cli.ts report",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "outbox": "tsx src/cli.ts outbox",
+    "state": "tsx src/cli.ts state"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",

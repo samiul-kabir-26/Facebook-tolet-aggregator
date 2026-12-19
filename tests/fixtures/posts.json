@@ -61,7 +61,7 @@
     "text": "Mirpur 10 e single room bhara hobe bachelor der jonno, rent 6000 tk, attached bath",
     "expect": {
       "areas": [],
-      "matched": true
+      "matched": false
     }
   },
   {

@@ -1,0 +1,12 @@
+[Unit]
+Description=Run to-let nightly scrape
+
+[Timer]
+# Asia/Dhaka local time. Samiul to confirm 22:00 vs 00:00 — keep in sync
+# with config.json nightly.time.
+OnCalendar=*-*-* 22:00:00 Asia/Dhaka
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target
